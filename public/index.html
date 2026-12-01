@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ADIDAS VIETNAM — Hệ thống Bán Giày Tích Hợp GHN & Email Tự Động</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body class="min-h-screen flex flex-col bg-[#f5f6f8] text-slate-900">
+
+  <!-- HEADER TRANG CHỦ -->
+  <header class="bg-white sticky top-0 z-40 shadow-sm border-b border-slate-200">
+    <div class="max-w-[1500px] mx-auto px-4 sm:px-6 py-3 flex items-center gap-4">
+      <div id="brand-logo" class="flex items-center gap-2.5 cursor-pointer shrink-0" onclick="switchTab(currentUser?.role === 'admin' ? 'admin' : 'store')">
+        <div class="store-logo-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="leading-none">
+          <div class="font-black text-xl tracking-[0.12em] text-slate-950">ADIDAS</div>
+          <div class="text-[9px] font-bold tracking-[0.18em] text-slate-500 mt-1">VIETNAM</div>
+        </div>
+      </div>
+
+      <div id="header-search-wrap" class="flex-1 max-w-xl mx-auto">
+        <div class="header-search">
+          <input id="header-search" type="search" placeholder="Tìm giày Adidas..." oninput="syncHeaderSearch(this.value)" />
+          <button type="button" onclick="loadProducts()" aria-label="Tìm kiếm">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="header-actions" class="flex items-center gap-2 shrink-0 flex_between">
+        <div id="account-menu-wrap" class="relative">
+          <button id="auth-btn" onclick="handleAccountClick()" class="header-account-btn" aria-haspopup="menu" aria-expanded="false">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path></svg>
+            <span>Đăng nhập</span>
+          </button>
+          <div id="account-menu" class="account-menu hidden" role="menu">
+            <div id="account-menu-name" class="account-menu-name"></div>
+            <button type="button" onclick="logout()" class="account-menu-logout" role="menuitem">Đăng xuất</button>
+          </div>
+        </div>
+        <button id="register-btn" onclick="openRegisterModal()" class="header-register-btn">Đăng ký</button>
+
+        <button id="cart-toggle-button" onclick="toggleCart(true)" class="header-cart-btn" aria-label="Mở giỏ hàng">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle><path d="M2.5 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L21 7H6"></path></svg>
+          <span>Giỏ hàng</span>
+          <span id="cart-count" class="header-cart-count">0</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="customer-navigation" class="border-t border-slate-100">
+      <nav class="max-w-[1500px] mx-auto px-4 sm:px-6 h-11 flex items-center justify-center gap-8 text-[13px] font-bold text-slate-700">
+        <button id="nav-store" onclick="switchTab('store')" class="customer-nav-link active">CỬA HÀNG</button>
+        <button id="nav-track" onclick="switchTab('track')" class="customer-nav-link">TRA CỨU ĐƠN HÀNG</button>
+        <button id="nav-inbox" onclick="switchTab('inbox')" class="customer-nav-link flex items-center gap-2">
+          <span>HỘP THƯ HÓA ĐƠN</span>
+          <span id="inbox-badge" class="min-w-5 h-5 px-1.5 rounded-full bg-slate-900 text-white text-[10px] flex items-center justify-center">0</span>
+        </button>
+        <button id="nav-admin" onclick="switchTab('admin')" class="customer-nav-link text-orange-600">QUẢN TRỊ ADMIN</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-[1500px] w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ==================== TAB 1: CỬA HÀNG ==================== -->
+    <section id="view-store" class="space-y-6">
+      <!-- Hero Slider -->
+      <div class="relative rounded-3xl overflow-hidden bg-zinc-950 text-white h-72 sm:h-96 shadow-sm">
+        <img id="slide-img" src="https://images.unsplash.com/photo-1556906781-9a412961c28c?auto=format&fit=crop&w=1600&q=80" alt="Adidas Banner" class="w-full h-full object-cover opacity-55 transition-all duration-500" />
+        <div class="absolute inset-0 bg-gradient-to-r from-black/90 via-black/50 to-transparent flex flex-col justify-center px-6 sm:px-14 max-w-2xl">
+          <div class="inline-flex items-center gap-2 bg-orange-600/20 border border-orange-500/40 text-orange-300 text-[11px] font-bold px-3 py-1 rounded-full w-fit mb-3">
+            <span class="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span>
+            KẾT NỐI API GIAO HÀNG NHANH (GHN SANDBOX)
+          </div>
+          <h1 id="slide-title" class="text-2xl sm:text-5xl font-black tracking-tight uppercase leading-tight mb-3">ULTRABOOST LIGHT 2026</h1>
+          <p id="slide-subtitle" class="text-sm sm:text-base text-gray-200 mb-6 leading-relaxed">Bứt phá mọi giới hạn tốc độ với công nghệ đệm Light BOOST siêu nhẹ.</p>
+          <div class="flex flex-wrap items-center gap-3">
+            <a href="#catalog-section" class="bg-white text-black hover:bg-gray-200 px-5 py-2.5 rounded-full font-extrabold text-xs sm:text-sm tracking-wider uppercase transition">
+              Khám phá bộ sưu tập &rarr;
+            </a>
+            <div class="flex gap-1.5">
+              <button onclick="prevSlide()" class="bg-white/15 hover:bg-white/25 backdrop-blur px-3.5 py-2.5 rounded-full text-xs font-bold">&lsaquo; Trước</button>
+              <button onclick="nextSlide()" class="bg-white/15 hover:bg-white/25 backdrop-blur px-3.5 py-2.5 rounded-full text-xs font-bold">Sau &rsaquo;</button>
+            </div>
+          </div>
+        </div>
+        <div id="slide-dots" class="absolute bottom-4 right-6 flex gap-1.5"></div>
+      </div>
+
+      <!-- Filter Bar (FR-01) -->
+      <div id="catalog-section" class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <h2 class="font-extrabold text-base uppercase tracking-wide">Danh mục Giày Adidas Chính Hãng</h2>
+            <span id="product-total-badge" class="bg-slate-100 text-slate-700 text-xs font-bold px-3 py-0.5 rounded-full">0 mẫu</span>
+          </div>
+          <button onclick="resetFilters()" class="text-xs font-semibold text-slate-500 hover:text-black underline">Đặt lại bộ lọc</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <input id="filter-search" type="text" placeholder="Tìm dòng giày (Ultraboost, Samba...)" oninput="loadProducts()" class="border border-slate-300 rounded-xl px-3.5 py-2 text-sm lg:col-span-2 focus:border-black focus:outline-none" />
+          <select id="filter-category" onchange="loadProducts()" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+            <option value="ALL">Tất cả danh mục</option>
+            <option value="Running">Running</option>
+            <option value="Originals">Originals</option>
+            <option value="Football">Football</option>
+            <option value="Basketball">Basketball</option>
+          </select>
+          <select id="filter-size" onchange="loadProducts()" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+            <option value="ALL">Tất cả Size EU</option>
+            <option value="36">Size 36 EU</option>
+            <option value="37">Size 37 EU</option>
+            <option value="38">Size 38 EU</option>
+            <option value="39">Size 39 EU</option>
+            <option value="40">Size 40 EU</option>
+            <option value="41">Size 41 EU</option>
+            <option value="42">Size 42 EU</option>
+            <option value="43">Size 43 EU</option>
+          </select>
+          <select id="filter-price" onchange="loadProducts()" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+            <option value="">Mọi mức giá</option>
+            <option value="2500000">Dưới 2.500.000đ</option>
+            <option value="3500000">Dưới 3.500.000đ</option>
+            <option value="5000000">Dưới 5.000.000đ</option>
+          </select>
+          <select id="filter-sort" onchange="renderProducts()" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+            <option value="default">Sắp xếp: Mới nhất</option>
+            <option value="price_asc">Giá: Thấp &rarr; Cao</option>
+            <option value="price_desc">Giá: Cao &rarr; Thấp</option>
+            <option value="sale">Đang khuyến mãi</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Product Grid -->
+      <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 2: TRA CỨU VẬN ĐƠN GHN (FR-08) ==================== -->
+    <section id="view-track" class="hidden max-w-3xl mx-auto space-y-6">
+      <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-orange-600">GHN Logistics Tracking</span>
+          <h2 class="text-2xl font-extrabold mt-0.5">Tra cứu đơn hàng & Hành trình Giao Hàng Nhanh</h2>
+          <p class="text-sm text-slate-500 mt-1">Nhập Mã đơn hàng hoặc Mã vận đơn GHN nhận được qua Email hóa đơn.</p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input id="track-code-input" type="text" placeholder="Nhập mã đơn hàng hoặc mã vận đơn GHN..." class="flex-1 border border-slate-300 rounded-xl px-4 py-3 text-sm font-semibold focus:border-black focus:outline-none" />
+          <button onclick="trackOrder()" class="bg-black hover:bg-zinc-800 text-white px-6 py-3 rounded-xl font-bold text-sm">Tra cứu hành trình</button>
+        </div>
+      </div>
+      <div id="track-result"></div>
+    </section>
+
+    <!-- ==================== TAB 3: HỘP THƯ HÓA ĐƠN HTML ==================== -->
+    <section id="view-inbox" class="hidden max-w-4xl mx-auto space-y-5">
+      <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold">Hộp thư Hóa đơn Điện tử HTML (Nodemailer SMTP)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Bản sao hóa đơn HTML được tự động gửi tới Gmail khách hàng ngay khi đặt hàng thành công (FR-07).</p>
+        </div>
+        <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-3.5 py-1.5 rounded-full">SMTP Gmail: Đã kết nối</span>
+      </div>
+      <div id="email-inbox-list" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== TAB 4: QUẢN TRỊ ADMIN (GIAO DIỆN PILL-TAB NHƯ MẪU) ==================== -->
+    <section id="view-admin" class="hidden space-y-5">
+      <!-- Màn hình chặn HTTP 403 Forbidden -->
+      <div id="admin-forbidden" class="bg-white border-2 border-red-200 rounded-3xl p-8 text-center max-w-xl mx-auto shadow-sm">
+        <div class="inline-block bg-red-100 text-red-700 font-black px-3.5 py-1 rounded-full text-xs tracking-wider mb-3">HTTP 403 FORBIDDEN</div>
+        <h2 class="text-xl font-extrabold text-slate-900 mb-2">Truy cập bị từ chối (Yêu cầu quyền Quản trị viên)</h2>
+        <p class="text-sm text-slate-600 mb-5">Theo quy tắc phân quyền RBAC (BR-06), chỉ tài khoản có vai trò <strong>Admin</strong> mới được phép truy cập hệ thống quản trị.</p>
+        <button onclick="openAuthModal(true)" class="bg-black hover:bg-zinc-800 text-white px-6 py-3 rounded-full text-sm font-bold">
+          Đăng nhập bằng tài khoản Quản trị viên
+        </button>
+      </div>
+
+      <!-- Dashboard Quản trị -->
+      <div id="admin-dashboard" class="hidden space-y-5">
+        <!-- Thanh Pill Tabs đúng như ảnh mẫu -->
+        <div class="flex items-center gap-2.5 overflow-x-auto pb-2">
+          <button onclick="switchAdminTab('stats')" id="adtab-stats" class="whitespace-nowrap px-5 py-2.5 rounded-full bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold shadow-xs transition">
+            1. Dashboard Thống kê
+          </button>
+          <button onclick="switchAdminTab('products')" id="adtab-products" class="whitespace-nowrap px-5 py-2.5 rounded-full bg-black text-white text-xs sm:text-sm font-bold shadow-xs transition">
+            2. Sản phẩm & Kho Size
+          </button>
+          <button onclick="switchAdminTab('orders')" id="adtab-orders" class="whitespace-nowrap px-5 py-2.5 rounded-full bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold shadow-xs transition">
+            3. Đơn hàng & Đối soát GHN
+          </button>
+          <button onclick="switchAdminTab('slides')" id="adtab-slides" class="whitespace-nowrap px-5 py-2.5 rounded-full bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold shadow-xs transition">
+            4. Quản lý Slider & Banner
+          </button>
+          <button onclick="switchAdminTab('users')" id="adtab-users" class="whitespace-nowrap px-5 py-2.5 rounded-full bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold shadow-xs transition">
+            5. Tài khoản
+          </button>
+        </div>
+
+        <!-- SUB-TAB 1: DASHBOARD THỐNG KÊ (FR-12) -->
+        <div id="admin-sec-stats" class="hidden space-y-5">
+          <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-extrabold">Báo cáo Doanh thu & Đối soát Giao Hàng Nhanh</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Số liệu đồng bộ thời gian thực từ cơ sở dữ liệu MySQL `adidas_store`</p>
+            </div>
+            <button onclick="exportOrdersCsv()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-full text-xs font-bold shadow-sm">
+              Xuất báo cáo Excel (.CSV)
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm">
+              <div class="text-xs font-semibold text-slate-500 uppercase">Tổng doanh thu</div>
+              <div id="kpi-revenue" class="text-2xl font-black text-slate-900 mt-1">0 đ</div>
+            </div>
+            <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm">
+              <div class="text-xs font-semibold text-slate-500 uppercase">Tổng đơn hàng</div>
+              <div id="kpi-orders" class="text-2xl font-black text-slate-900 mt-1">0</div>
+            </div>
+            <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm">
+              <div class="text-xs font-semibold text-slate-500 uppercase">Giao GHN thành công</div>
+              <div id="kpi-delivered" class="text-2xl font-black text-emerald-600 mt-1">0 (0%)</div>
+            </div>
+            <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm">
+              <div class="text-xs font-semibold text-slate-500 uppercase">Tổng tồn kho giày</div>
+              <div id="kpi-stock" class="text-2xl font-black text-orange-600 mt-1">0 đôi</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm">
+              <h3 class="font-extrabold text-sm mb-4">Tồn kho biến thể theo danh mục giày</h3>
+              <div id="chart-category-bars" class="space-y-3 text-xs"></div>
+            </div>
+            <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm">
+              <h3 class="font-extrabold text-sm mb-4">Tỷ trọng trạng thái vận đơn GHN</h3>
+              <div id="chart-ghn-status" class="space-y-3 text-xs"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 2: SẢN PHẨM & KHO SIZE (FR-09 - GIỐNG HỆT ẢNH MẪU) -->
+        <div id="admin-sec-products" class="space-y-4">
+          <!-- Header Card -->
+          <div class="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Danh mục Giày Adidas & Quản lý Tồn kho Biến thể Size EU</h2>
+              <p class="text-xs sm:text-sm text-slate-500 mt-1">Thêm mới, chỉnh sửa giá gốc/giá khuyến mãi, xóa sản phẩm hoặc nhập kho từng size (36–45).</p>
+            </div>
+            <button onclick="openProductFormModal()" class="bg-black hover:bg-zinc-800 text-white px-5 py-3 rounded-full text-xs sm:text-sm font-bold shadow">
+              + Thêm sản phẩm Adidas mới
+            </button>
+          </div>
+
+          <!-- Bảng Danh mục Giày Adidas -->
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/70">
+                  <th class="py-4 px-5">Sản phẩm</th>
+                  <th class="py-4 px-4">Danh mục</th>
+                  <th class="py-4 px-4">Giá bán (BR-01)</th>
+                  <th class="py-4 px-4">Màu sắc</th>
+                  <th class="py-4 px-4">Tổng tồn kho</th>
+                  <th class="py-4 px-5 text-right">Thao tác CRUD</th>
+                </tr>
+              </thead>
+              <tbody id="admin-products-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 3: ĐƠN HÀNG & ĐỐI SOÁT GHN (FR-10) -->
+        <div id="admin-sec-orders" class="hidden space-y-4">
+          <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-extrabold">Quản lý Đơn hàng & Đối soát Vận đơn Giao Hàng Nhanh</h2>
+              <p class="text-xs text-slate-500">Cập nhật tiến độ giao vận GHN, in tem gửi hàng và kích hoạt gửi lại Email hóa đơn</p>
+            </div>
+            <button onclick="exportOrdersCsv()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-full text-xs font-bold">
+              Xuất file Excel (.CSV)
+            </button>
+          </div>
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-[11px] uppercase border-b border-slate-200">
+                <tr>
+                  <th class="p-4">Mã Đơn / GHN</th>
+                  <th class="p-4">Khách hàng & Địa chỉ</th>
+                  <th class="p-4">Tổng thanh toán</th>
+                  <th class="p-4">Trạng thái GHN</th>
+                  <th class="p-4">Email</th>
+                  <th class="p-4 text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="admin-orders-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 4: QUẢN LÝ SLIDER (UPLOAD FILE ẢNH TỪ MÁY) -->
+        <div id="admin-sec-slides" class="hidden space-y-4">
+          <form onsubmit="handleAddSlide(event)" class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+            <div class="sm:col-span-3 font-extrabold text-base">Thêm Banner Quảng cáo Trang chủ (Chọn ảnh từ máy tính)</div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Tiêu đề Banner *</label>
+              <input id="new-slide-title" required placeholder="VD: ADIDAS SAMBA OG 2026" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Mô tả ngắn *</label>
+              <input id="new-slide-sub" required placeholder="Mô tả hiển thị trên banner" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Chọn file ảnh từ máy tính *</label>
+              <input id="new-slide-file" type="file" accept="image/*" required class="w-full text-xs border border-slate-300 rounded-xl p-1.5 bg-slate-50" />
+            </div>
+            <div class="sm:col-span-3 flex justify-end">
+              <button type="submit" class="bg-black hover:bg-zinc-800 text-white px-6 py-2.5 rounded-full text-xs font-bold">+ Tải ảnh lên & Thêm Slider</button>
+            </div>
+          </form>
+          <div id="admin-slides-list" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        </div>
+
+        <!-- SUB-TAB 5: TÀI KHOẢN & PHÂN QUYỀN -->
+        <div id="admin-sec-users" class="hidden bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 text-[11px] uppercase border-b border-slate-200">
+              <tr>
+                <th class="p-4">ID</th>
+                <th class="p-4">Họ và tên</th>
+                <th class="p-4">Email</th>
+                <th class="p-4">Số điện thoại</th>
+                <th class="p-4">Vai trò (RBAC)</th>
+                <th class="p-4">Ngày tạo</th>
+              </tr>
+            </thead>
+            <tbody id="admin-users-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL THÊM MỚI / SỬA SẢN PHẨM & KHO SIZE (CHỌN FILE ẢNH TỪ MÁY) -->
+  <div id="product-form-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div class="drawer-backdrop absolute inset-0" onclick="closeProductFormModal()"></div>
+    <div class="relative bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 id="prod-modal-title" class="font-extrabold text-lg">Thêm sản phẩm Adidas mới</h3>
+        <button onclick="closeProductFormModal()" class="text-2xl text-slate-400 hover:text-black font-bold">&times;</button>
+      </div>
+
+      <form onsubmit="submitProductForm(event)" class="space-y-4">
+        <input type="hidden" id="edit-prod-id" value="" />
+
+        <!-- Khu vực chọn file ảnh từ máy tính + Xem trước -->
+        <div class="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-4 flex flex-col sm:flex-row items-center gap-4">
+          <img id="prod-image-preview" src="https://images.unsplash.com/photo-1587563871167-1ee9c731aefb?auto=format&fit=crop&w=400&q=80" alt="Xem trước ảnh giày" class="w-24 h-24 rounded-2xl object-cover border border-slate-200 bg-white shrink-0" />
+          <div class="flex-1 space-y-1.5 text-center sm:text-left">
+            <label class="block text-xs font-extrabold text-slate-800 uppercase">Hình ảnh giày Adidas (Chọn file từ máy tính)</label>
+            <input id="prod-image-file" type="file" accept="image/*" onchange="previewProductImage(event)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-black file:text-white hover:file:bg-zinc-800 cursor-pointer" />
+            <p class="text-[11px] text-slate-500">Hỗ trợ JPG, PNG, WEBP (tối đa 5MB). Ảnh sẽ được lưu trực tiếp vào thư mục dự án.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tên mẫu giày Adidas *</label>
+            <input id="prod-form-name" required placeholder="VD: Adidas Samba OG White/Black" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Danh mục *</label>
+            <select id="prod-form-cat" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm bg-white">
+              <option value="Originals">Originals</option>
+              <option value="Running">Running</option>
+              <option value="Football">Football</option>
+              <option value="Basketball">Basketball</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Trọng lượng đóng hộp (gram)</label>
+            <input id="prod-form-weight" type="number" value="1200" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Giá niêm yết (VNĐ) *</label>
+            <input id="prod-form-price" type="number" required placeholder="2700000" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Giá khuyến mãi (VNĐ - để trống nếu không sale)</label>
+            <input id="prod-form-sale" type="number" placeholder="2450000" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Mô tả sản phẩm</label>
+            <textarea id="prod-form-desc" rows="2" placeholder="Mô tả chất liệu, công nghệ đế giày..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm"></textarea>
+          </div>
+        </div>
+
+        <!-- Quản lý biến thể Size EU (36 - 45) & Màu sắc -->
+        <div class="border-t pt-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase text-slate-800">Biến thể Size EU (36–45), Màu sắc & Tồn kho</span>
+            <button type="button" onclick="addVariantRow()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 px-3 py-1 rounded-full">+ Thêm dòng Size</button>
+          </div>
+          <div id="variant-rows-container" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t">
+          <button type="button" onclick="closeProductFormModal()" class="px-5 py-2.5 rounded-full border border-slate-300 text-xs font-bold">Hủy</button>
+          <button type="submit" class="px-6 py-2.5 rounded-full bg-black hover:bg-zinc-800 text-white text-xs font-bold">Lưu sản phẩm & Kho Size</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL CHI TIẾT SẢN PHẨM (FR-02) -->
+  <div id="product-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div class="drawer-backdrop absolute inset-0" onclick="closeProductModal()"></div>
+    <div id="product-modal-content" class="relative bg-white rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl"></div>
+  </div>
+
+  <!-- NGĂN KÉO GIỎ HÀNG & THANH TOÁN GHN -->
+  <div id="cart-drawer" class="fixed inset-0 z-50 hidden">
+    <div class="drawer-backdrop absolute inset-0" onclick="toggleCart(false)"></div>
+    <div class="absolute right-0 top-0 bottom-0 w-full max-w-lg bg-white shadow-2xl flex flex-col">
+      <div class="p-4 bg-black text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-base">Giỏ hàng & Tính phí Giao Hàng Nhanh (GHN)</h3>
+          <div class="text-[11px] text-gray-400">Địa giới 3 cấp GHN API & Quy đổi trọng lượng hộp giày</div>
+        </div>
+        <button onclick="toggleCart(false)" class="text-gray-300 hover:text-white text-2xl font-bold">&times;</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-5">
+        <div id="cart-items-list" class="space-y-3"></div>
+
+        <!-- Coupons (FR-13) -->
+        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2.5">
+          <div class="text-xs font-extrabold text-slate-800">Mã giảm giá (Tối đa 1 mã đơn + 1 mã ship)</div>
+          <div class="flex flex-wrap gap-1.5 text-[11px]">
+            <button type="button" onclick="quickFillCoupon('ADIDAS10')" class="bg-white border border-slate-300 hover:border-black px-2.5 py-0.5 rounded-full font-semibold">ADIDAS10 (-10%)</button>
+            <button type="button" onclick="quickFillCoupon('VMU102278')" class="bg-white border border-slate-300 hover:border-black px-2.5 py-0.5 rounded-full font-semibold">VMU102278 (-200k)</button>
+            <button type="button" onclick="quickFillCoupon('FREESHIP')" class="bg-white border border-slate-300 hover:border-black px-2.5 py-0.5 rounded-full font-semibold">FREESHIP (-35k)</button>
+            <button type="button" onclick="quickFillCoupon('SHIP15K')" class="bg-white border border-slate-300 hover:border-black px-2.5 py-0.5 rounded-full font-semibold">SHIP15K (-15k)</button>
+          </div>
+          <div class="flex gap-2">
+            <input id="coupon-input" type="text" placeholder="Nhập mã giảm giá..." class="flex-1 border rounded-xl px-3 py-1.5 text-xs uppercase bg-white" />
+            <button onclick="applyCoupon()" class="bg-black text-white px-4 py-1.5 rounded-xl text-xs font-bold">Áp dụng</button>
+          </div>
+          <div id="applied-coupons" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Địa giới 3 cấp GHN -->
+        <div class="space-y-3 border-t pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="font-extrabold text-sm">Thông tin nhận hàng & Địa chỉ GHN</h4>
+            <button type="button" onclick="fillTestAddressUS02()" class="bg-orange-100 hover:bg-orange-200 text-orange-800 text-[11px] font-bold px-3 py-1 rounded-full">
+              Điền nhanh test (Ngô Quyền, HP)
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input id="chk-name" type="text" placeholder="Họ tên người nhận *" class="border rounded-xl px-3 py-2 text-sm" />
+            <input id="chk-phone" type="text" placeholder="Số điện thoại *" class="border rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <input id="chk-email" type="email" placeholder="Email nhận hóa đơn tự động *" class="w-full border rounded-xl px-3 py-2 text-sm" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <select id="ghn-province" onchange="onProvinceChange()" class="border rounded-xl px-2.5 py-2 text-xs bg-white">
+              <option value="">-- Tỉnh/Thành --</option>
+            </select>
+            <select id="ghn-district" onchange="onDistrictChange()" class="border rounded-xl px-2.5 py-2 text-xs bg-white" disabled>
+              <option value="">-- Quận/Huyện --</option>
+            </select>
+            <select id="ghn-ward" onchange="onWardChange()" class="border rounded-xl px-2.5 py-2 text-xs bg-white" disabled>
+              <option value="">-- Phường/Xã --</option>
+            </select>
+          </div>
+          <input id="chk-address" type="text" placeholder="Số nhà, tên đường cụ thể *" class="w-full border rounded-xl px-3 py-2 text-sm" />
+
+          <label class="flex items-center gap-2 text-xs text-slate-600 bg-slate-100 p-2.5 rounded-xl cursor-pointer">
+            <input id="simulate-ghn-offline" type="checkbox" onchange="recalculateGHNFee()" class="rounded" />
+            <span>Giả lập ngắt kết nối GHN API (Kiểm thử bảng phí Local dự phòng <strong></strong>)</span>
+          </label>
+
+          <div class="bg-orange-50 border border-orange-200 rounded-2xl p-3 text-xs space-y-1">
+            <div class="flex justify-between font-bold text-orange-950">
+              <span>Phí vận chuyển GHN:</span>
+              <span id="ghn-fee-display">Chọn đủ 3 cấp địa chỉ để tính phí</span>
+            </div>
+            <div id="ghn-weight-info" class="text-orange-800 text-[11px]"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t bg-slate-50 space-y-2 text-sm">
+        <div class="flex justify-between"><span>Tạm tính sản phẩm:</span><strong id="sum-subtotal">0 đ</strong></div>
+        <div class="flex justify-between text-emerald-700"><span>Mã giảm giá </span><strong id="sum-discount">- 0 đ</strong></div>
+        <div class="flex justify-between"><span>Phí ship GHN:</span><strong id="sum-shipping">0 đ</strong></div>
+        <div class="flex justify-between text-base font-black border-t pt-2">
+          <span>TỔNG THANH TOÁN:</span>
+          <span id="sum-total" class="text-orange-600">0 đ</span>
+        </div>
+        <button id="btn-place-order" onclick="placeOrder()" class="w-full bg-black hover:bg-zinc-800 text-white py-3 rounded-full font-extrabold text-sm mt-1 shadow">
+          XÁC NHẬN ĐẶT HÀNG & TẠO VẬN ĐƠN GHN
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ĐĂNG NHẬP / ĐĂNG KÝ -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div class="drawer-backdrop absolute inset-0" onclick="closeAuthModal()"></div>
+    <div class="relative bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 id="auth-modal-title" class="font-extrabold text-lg">Đăng nhập tài khoản</h3>
+        <button onclick="closeAuthModal()" class="text-gray-400 hover:text-black text-2xl">&times;</button>
+      </div>
+
+      <div id="login-panel">
+        <form onsubmit="handleLogin(event)" class="space-y-3">
+          <input id="login-email" type="email" required placeholder="Email đăng nhập" class="w-full border rounded-xl px-3.5 py-2.5 text-sm" />
+          <input id="login-pass" type="password" required placeholder="Mật khẩu" class="w-full border rounded-xl px-3.5 py-2.5 text-sm" />
+          <button type="submit" class="w-full bg-black hover:bg-zinc-800 text-white py-2.5 rounded-full font-bold text-sm">Đăng nhập</button>
+        </form>
+        <button type="button" onclick="openRegisterModal()" class="w-full border-t pt-3 mt-3 text-left cursor-pointer font-bold text-xs text-orange-600">
+          Chưa có tài khoản? Đăng ký khách hàng mới
+        </button>
+      </div>
+
+      <div id="register-panel" class="hidden">
+        <form onsubmit="handleRegister(event)" class="space-y-2.5">
+          <input id="reg-name" required placeholder="Họ và tên" class="w-full border rounded-xl px-3 py-2" />
+          <input id="reg-email" type="email" required placeholder="Email" class="w-full border rounded-xl px-3 py-2" />
+          <input id="reg-phone" required placeholder="Số điện thoại" class="w-full border rounded-xl px-3 py-2" />
+          <input id="reg-pass" type="password" required placeholder="Mật khẩu" class="w-full border rounded-xl px-3 py-2" />
+          <button type="submit" class="w-full bg-orange-600 hover:bg-orange-700 text-white py-2.5 rounded-full font-bold">Tạo tài khoản & Đăng nhập ngay</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ĐẶT HÀNG THÀNH CÔNG -->
+  <div id="success-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div class="drawer-backdrop absolute inset-0" onclick="closeSuccessModal()"></div>
+    <div class="relative bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl text-center space-y-4">
+      <div class="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-3xl font-black">✓</div>
+      <h3 class="text-xl font-black">Đặt hàng & Tạo vận đơn GHN thành công!</h3>
+      <div id="success-order-info" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-left text-xs space-y-2"></div>
+      <div class="flex gap-2">
+        <button onclick="goTrackFromSuccess()" class="flex-1 bg-black text-white py-2.5 rounded-full text-xs font-bold">Tra cứu vận đơn GHN</button>
+        <button onclick="goInboxFromSuccess()" class="flex-1 bg-orange-600 text-white py-2.5 rounded-full text-xs font-bold">Xem Email hóa đơn</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL IN TEM VẬN ĐƠN GHN -->
+  <div id="label-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div class="drawer-backdrop absolute inset-0" onclick="closeLabelModal()"></div>
+    <div class="relative bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div id="shipping-label-content" class="border-2 border-black p-4 space-y-3 text-xs"></div>
+      <div class="flex gap-2">
+        <button onclick="window.print()" class="flex-1 bg-black text-white py-2.5 rounded-full font-bold text-xs">In phiếu gửi hàng GHN</button>
+        <button onclick="closeLabelModal()" class="px-5 py-2.5 border rounded-full font-bold text-xs">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="bg-black text-gray-400 text-xs py-6 px-4 mt-12 border-t border-zinc-800">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div><strong class="text-white">ADIDAS VIETNAM STORE</strong> — Đồ án Tích hợp Hệ thống (Mã HP: 17341 - Nhóm 12)</div>
+      <div>Trường Đại học Hàng hải Việt Nam (VMU) • Hải Phòng - 2026</div>
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
