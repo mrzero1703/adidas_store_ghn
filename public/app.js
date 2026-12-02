@@ -412,8 +412,15 @@ function addToCart(productId) {
 }
 
 function buyNow(productId) {
-  addToCart(productId);
-  if (!cart.length) return;
+  if (isAdminUser(currentUser)) return;
+
+  const product = products.find((p) => p.id === productId);
+  const variantId = selectedVariants[productId];
+  const variant = product?.variants.find((v) => v.id === variantId);
+  if (!product || !variant || variant.stock_quantity <= 0) {
+    return alert('Vui lòng chọn size còn hàng.');
+  }
+
   toggleCart(true);
 }
 
