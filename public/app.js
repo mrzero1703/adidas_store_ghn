@@ -1,4 +1,4 @@
-let products = [];
+﻿let products = [];
 let slides = [];
 let currentSlideIndex = 0;
 let selectedVariants = {};
@@ -38,7 +38,7 @@ function migrateLegacyAccountStorage() {
   const legacyCart = localStorage.getItem('adidas_cart');
   const legacyInbox = localStorage.getItem('adidas_email_inbox');
 
-  // Không gán dữ liệu chung cũ cho tài khoản Admin.
+  // KhĂ´ng gĂ¡n dá»¯ liá»‡u chung cÅ© cho tĂ i khoáº£n Admin.
   if (!isAdminUser(currentUser)) {
     if (legacyCart !== null && localStorage.getItem(cartStorageKey()) === null) {
       localStorage.setItem(cartStorageKey(), legacyCart);
@@ -61,7 +61,7 @@ migrateLegacyAccountStorage();
 cart = isAdminUser(currentUser) ? [] : getStoredJSON(cartStorageKey(), []);
 emailInbox = isAdminUser(currentUser) ? [] : getStoredJSON(inboxStorageKey(), []);
 
-const formatVND = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
+const formatVND = (n) => Number(n || 0).toLocaleString('vi-VN') + 'Ä‘';
 
 document.addEventListener('DOMContentLoaded', async () => {
   updateUserUI();
@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }, 6000);
 });
 
-// ================= ĐIỀU HƯỚNG TAB =================
+// ================= ÄIá»€U HÆ¯á»NG TAB =================
 function switchTab(tab) {
   if (isAdminUser(currentUser) && tab !== 'admin') {
     tab = 'admin';
@@ -91,7 +91,7 @@ function switchTab(tab) {
   if (tab === 'inbox') renderEmailInbox();
 }
 
-// ================= SLIDER TRANG CHỦ =================
+// ================= SLIDER TRANG CHá»¦ =================
 async function loadSlides() {
   try {
     const res = await fetch('/api/slides');
@@ -101,7 +101,7 @@ async function loadSlides() {
       renderSlide();
     }
   } catch (e) {
-    console.error('Lỗi tải slides:', e);
+    console.error('Lá»—i táº£i slides:', e);
   }
 }
 
@@ -127,7 +127,7 @@ function goSlide(i) { currentSlideIndex = i; renderSlide(); }
 function nextSlide() { if (slides.length) { currentSlideIndex = (currentSlideIndex + 1) % slides.length; renderSlide(); } }
 function prevSlide() { if (slides.length) { currentSlideIndex = (currentSlideIndex - 1 + slides.length) % slides.length; renderSlide(); } }
 
-// ================= SẢN PHẨM & BỘ LỌC (FR-01, FR-02, BR-03) =================
+// ================= Sáº¢N PHáº¨M & Bá»˜ Lá»ŒC (FR-01, FR-02, BR-03) =================
 function resetFilters() {
   document.getElementById('filter-search').value = '';
   document.getElementById('filter-category').value = 'ALL';
@@ -151,7 +151,7 @@ async function loadProducts() {
 
     if (!res.ok || !Array.isArray(data)) {
       grid.innerHTML = `<div class="col-span-full bg-red-50 border border-red-200 text-red-700 p-4 rounded-2xl text-sm">
-        Không thể tải danh sách sản phẩm từ MySQL: ${data.message || data.error || 'Lỗi API'}
+        KhĂ´ng thá»ƒ táº£i danh sĂ¡ch sáº£n pháº©m tá»« MySQL: ${data.message || data.error || 'Lá»—i API'}
       </div>`;
       return;
     }
@@ -160,7 +160,7 @@ async function loadProducts() {
     renderProducts();
   } catch (err) {
     grid.innerHTML = `<div class="col-span-full bg-red-50 border border-red-200 text-red-700 p-4 rounded-2xl text-sm">
-      Lỗi kết nối máy chủ: ${err.message}
+      Lá»—i káº¿t ná»‘i mĂ¡y chá»§: ${err.message}
     </div>`;
   }
 }
@@ -178,11 +178,11 @@ function renderProducts() {
     list = list.filter((p) => Boolean(p.sale_price));
   }
 
-  document.getElementById('product-total-badge').textContent = `${list.length} mẫu`;
+  document.getElementById('product-total-badge').textContent = `${list.length} máº«u`;
 
   if (!list.length) {
     grid.innerHTML = `<div class="col-span-full bg-white border border-slate-200 rounded-3xl text-center py-12 text-slate-500 text-sm">
-      Không tìm thấy mẫu giày Adidas phù hợp bộ lọc hiện tại.
+      KhĂ´ng tĂ¬m tháº¥y máº«u giĂ y Adidas phĂ¹ há»£p bá»™ lá»c hiá»‡n táº¡i.
     </div>`;
     return;
   }
@@ -229,7 +229,7 @@ function renderProducts() {
             </div>
             <div>
               <div class="text-[11px] font-semibold text-slate-600 mb-1.5">
-                Size EU (${activeVar ? `${activeVar.color} • Còn ${activeVar.stock_quantity} đôi` : 'Hết hàng'}):
+                Size EU (${activeVar ? `${activeVar.color} â€¢ CĂ²n ${activeVar.stock_quantity} Ä‘Ă´i` : 'Háº¿t hĂ ng'}):
               </div>
               <div class="flex flex-wrap gap-1.5">${sizeButtons}</div>
             </div>
@@ -241,7 +241,7 @@ function renderProducts() {
               class="py-3 rounded-full font-extrabold text-[11px] tracking-wide whitespace-nowrap ${
                 outOfStockAll ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'bg-black hover:bg-zinc-800 text-white'
               }">
-              ${outOfStockAll ? 'HẾT HÀNG' : '+ GIỎ HÀNG'}
+              ${outOfStockAll ? 'Háº¾T HĂ€NG' : '+ GIá» HĂ€NG'}
             </button>
             <button onclick="buyNow(${p.id})" ${outOfStockAll ? 'disabled' : ''}
               class="py-3 rounded-full font-extrabold text-[11px] tracking-wide whitespace-nowrap ${
@@ -288,8 +288,8 @@ function openProductModal(productId) {
         </div>
         <p class="text-xs text-slate-600 leading-relaxed">${p.description || ''}</p>
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs space-y-1">
-          <div class="font-bold text-slate-800">Thông số đóng gói GHN (BR-02):</div>
-          <div>Trọng lượng thực: <strong>${p.weight_gram || 1200}g</strong> | Quy đổi thể tích: <strong>${volWeight}g</strong></div>
+          <div class="font-bold text-slate-800">ThĂ´ng sá»‘ Ä‘Ă³ng gĂ³i GHN (BR-02):</div>
+          <div>Trá»ng lÆ°á»£ng thá»±c: <strong>${p.weight_gram || 1200}g</strong> | Quy Ä‘á»•i thá»ƒ tĂ­ch: <strong>${volWeight}g</strong></div>
         </div>
         <div class="flex flex-wrap gap-1.5">
           ${variants
@@ -302,7 +302,7 @@ function openProductModal(productId) {
             .join('')}
         </div>
         <button onclick="closeProductModal(); addToCart(${p.id})" class="w-full bg-black hover:bg-zinc-800 text-white py-3 rounded-full font-extrabold text-xs uppercase">
-          Thêm size ${activeVar ? activeVar.size_eu : ''} vào giỏ hàng
+          ThĂªm size ${activeVar ? activeVar.size_eu : ''} vĂ o giá» hĂ ng
         </button>
       </div>
     </div>`;
@@ -313,7 +313,7 @@ function closeProductModal() {
   document.getElementById('product-modal').classList.add('hidden');
 }
 
-// ================= GIỎ HÀNG & MÃ GIẢM GIÁ (FR-03, FR-13) =================
+// ================= GIá» HĂ€NG & MĂƒ GIáº¢M GIĂ (FR-03, FR-13) =================
 function toggleCart(open) {
   if (isAdminUser(currentUser)) {
     document.getElementById('cart-drawer').classList.add('hidden');
@@ -338,11 +338,11 @@ function addToCart(productId) {
   const product = products.find((p) => p.id === productId);
   const variantId = selectedVariants[productId];
   const variant = product?.variants.find((v) => v.id === variantId);
-  if (!product || !variant || variant.stock_quantity <= 0) return alert('Vui lòng chọn size còn hàng.');
+  if (!product || !variant || variant.stock_quantity <= 0) return alert('Vui lĂ²ng chá»n size cĂ²n hĂ ng.');
 
   const existing = cart.find((c) => c.variant_id === variant.id);
   if (existing) {
-    if (existing.quantity + 1 > variant.stock_quantity) return alert(`Kho chỉ còn ${variant.stock_quantity} đôi cho size ${variant.size_eu} EU!`);
+    if (existing.quantity + 1 > variant.stock_quantity) return alert(`Kho chá»‰ cĂ²n ${variant.stock_quantity} Ä‘Ă´i cho size ${variant.size_eu} EU!`);
     existing.quantity += 1;
   } else {
     cart.push({
@@ -418,7 +418,7 @@ function buyNow(productId) {
   const variantId = selectedVariants[productId];
   const variant = product?.variants.find((v) => v.id === variantId);
   if (!product || !variant || variant.stock_quantity <= 0) {
-    return alert('Vui lòng chọn size còn hàng.');
+    return alert('Vui lĂ²ng chá»n size cĂ²n hĂ ng.');
   }
 
   toggleCart(true);
@@ -430,7 +430,7 @@ function updateCartQty(variantId, delta) {
 
   const nextQty = item.quantity + delta;
   if (nextQty < 1) return;
-  if (nextQty > item.max_stock) return alert(`Không thể vượt quá tồn kho (${item.max_stock} đôi).`);
+  if (nextQty > item.max_stock) return alert(`KhĂ´ng thá»ƒ vÆ°á»£t quĂ¡ tá»“n kho (${item.max_stock} Ä‘Ă´i).`);
 
   item.quantity = nextQty;
   saveCart();
@@ -466,12 +466,12 @@ function applyCoupon() {
   const code = document.getElementById('coupon-input').value.trim().toUpperCase();
   if (!code) return;
   const found = availableCoupons.find((c) => c.code === code);
-  if (!found) return alert('Mã giảm giá không tồn tại.');
-  if (appliedCoupons.some((c) => c.code === code)) return alert('Mã này đã được áp dụng.');
+  if (!found) return alert('MĂ£ giáº£m giĂ¡ khĂ´ng tá»“n táº¡i.');
+  if (appliedCoupons.some((c) => c.code === code)) return alert('MĂ£ nĂ y Ä‘Ă£ Ä‘Æ°á»£c Ă¡p dá»¥ng.');
 
   if (appliedCoupons.filter((c) => c.type === found.type).length >= 1) {
-    const typeLabel = found.type === 'ORDER' ? 'mã giảm giá đơn hàng' : 'mã giảm phí vận chuyển';
-    return alert(`Mỗi đơn hàng chỉ được áp dụng tối đa 1 ${typeLabel} (${found.type}).`);
+    const typeLabel = found.type === 'ORDER' ? 'mĂ£ giáº£m giĂ¡ Ä‘Æ¡n hĂ ng' : 'mĂ£ giáº£m phĂ­ váº­n chuyá»ƒn';
+    return alert(`Má»—i Ä‘Æ¡n hĂ ng chá»‰ Ä‘Æ°á»£c Ă¡p dá»¥ng tá»‘i Ä‘a 1 ${typeLabel} (${found.type}).`);
   }
 
   appliedCoupons.push(found);
@@ -489,7 +489,7 @@ function renderCart() {
   const list = document.getElementById('cart-items-list');
 
   if (!cart.length) {
-    list.innerHTML = `<div class="text-center py-6 text-sm text-slate-400">Giỏ hàng của bạn đang trống.</div>`;
+    list.innerHTML = `<div class="text-center py-6 text-sm text-slate-400">Giá» hĂ ng cá»§a báº¡n Ä‘ang trá»‘ng.</div>`;
   } else {
     list.innerHTML = cart
       .map(
@@ -498,7 +498,7 @@ function renderCart() {
         <img src="${item.image_url}" class="w-16 h-16 rounded-xl object-cover bg-slate-100" />
         <div class="flex-1 min-w-0">
           <div class="font-bold text-xs truncate">${item.product_name}</div>
-          <div class="text-[11px] text-slate-500">Size ${item.size_eu} EU • ${item.color}</div>
+          <div class="text-[11px] text-slate-500">Size ${item.size_eu} EU â€¢ ${item.color}</div>
           <div class="font-extrabold text-xs text-orange-600 mt-0.5">${formatVND(item.unit_price)}</div>
         </div>
         <div class="flex items-center gap-1.5">
@@ -507,9 +507,9 @@ function renderCart() {
           <span class="text-xs font-extrabold w-5 text-center">${item.quantity}</span>
           <button onclick="updateCartQty(${item.variant_id}, 1)" class="w-6 h-6 border rounded-lg font-bold text-xs hover:bg-slate-100">+</button>
           <button onclick="removeCartItem(${item.variant_id})"
-            title="Xóa sản phẩm"
+            title="XĂ³a sáº£n pháº©m"
             class="ml-1 w-7 h-7 rounded-full bg-red-50 text-red-600 hover:bg-red-100 font-black text-sm transition"
-            aria-label="Xóa ${item.product_name}">&times;</button>
+            aria-label="XĂ³a ${item.product_name}">&times;</button>
         </div>
       </div>`
       )
@@ -547,14 +547,14 @@ function renderCart() {
   document.getElementById('sum-total').textContent = formatVND(totalAmount);
 }
 
-// ================= ĐỊA GIỚI 3 CẤP & PHÍ SHIP GHN =================
+// ================= Äá»A GIá»I 3 Cáº¤P & PHĂ SHIP GHN =================
 async function loadProvinces() {
   try {
     const res = await fetch('/api/ghn/provinces');
     const data = await res.json();
     if (!Array.isArray(data)) return;
     document.getElementById('ghn-province').innerHTML =
-      `<option value="">-- Tỉnh/Thành --</option>` + data.map((p) => `<option value="${p.ProvinceID}">${p.ProvinceName}</option>`).join('');
+      `<option value="">-- Tá»‰nh/ThĂ nh --</option>` + data.map((p) => `<option value="${p.ProvinceID}">${p.ProvinceName}</option>`).join('');
   } catch (e) {}
 }
 
@@ -562,17 +562,17 @@ async function onProvinceChange() {
   const provinceId = document.getElementById('ghn-province').value;
   const distSel = document.getElementById('ghn-district');
   const wardSel = document.getElementById('ghn-ward');
-  wardSel.innerHTML = `<option value="">-- Phường/Xã --</option>`;
+  wardSel.innerHTML = `<option value="">-- PhÆ°á»ng/XĂ£ --</option>`;
   wardSel.disabled = true;
 
   if (!provinceId) {
-    distSel.innerHTML = `<option value="">-- Quận/Huyện --</option>`;
+    distSel.innerHTML = `<option value="">-- Quáº­n/Huyá»‡n --</option>`;
     distSel.disabled = true;
     return;
   }
   const res = await fetch(`/api/ghn/districts/${provinceId}`);
   const data = await res.json();
-  distSel.innerHTML = `<option value="">-- Quận/Huyện --</option>` + data.map((d) => `<option value="${d.DistrictID}">${d.DistrictName}</option>`).join('');
+  distSel.innerHTML = `<option value="">-- Quáº­n/Huyá»‡n --</option>` + data.map((d) => `<option value="${d.DistrictID}">${d.DistrictName}</option>`).join('');
   distSel.disabled = false;
 }
 
@@ -580,13 +580,13 @@ async function onDistrictChange() {
   const districtId = document.getElementById('ghn-district').value;
   const wardSel = document.getElementById('ghn-ward');
   if (!districtId) {
-    wardSel.innerHTML = `<option value="">-- Phường/Xã --</option>`;
+    wardSel.innerHTML = `<option value="">-- PhÆ°á»ng/XĂ£ --</option>`;
     wardSel.disabled = true;
     return;
   }
   const res = await fetch(`/api/ghn/wards/${districtId}`);
   const data = await res.json();
-  wardSel.innerHTML = `<option value="">-- Phường/Xã --</option>` + data.map((w) => `<option value="${w.WardCode}">${w.WardName}</option>`).join('');
+  wardSel.innerHTML = `<option value="">-- PhÆ°á»ng/XĂ£ --</option>` + data.map((w) => `<option value="${w.WardCode}">${w.WardName}</option>`).join('');
   wardSel.disabled = false;
 }
 
@@ -595,24 +595,24 @@ async function onWardChange() {
 }
 
 async function fillTestAddressUS02() {
-  if (!document.getElementById('chk-name').value) document.getElementById('chk-name').value = 'Đỗ Hoàng Minh Sơn';
+  if (!document.getElementById('chk-name').value) document.getElementById('chk-name').value = 'Äá»— HoĂ ng Minh SÆ¡n';
   if (!document.getElementById('chk-phone').value) document.getElementById('chk-phone').value = '0857645286';
   if (!document.getElementById('chk-email').value) document.getElementById('chk-email').value = currentUser?.email || 'sonnhat0710@gmail.com';
-  document.getElementById('chk-address').value = 'Số 12 Đường Máy Chai';
+  document.getElementById('chk-address').value = 'Sá»‘ 12 ÄÆ°á»ng MĂ¡y Chai';
 
   const provSel = document.getElementById('ghn-province');
-  const hpOpt = Array.from(provSel.options).find((o) => o.text.includes('Hải Phòng'));
+  const hpOpt = Array.from(provSel.options).find((o) => o.text.includes('Háº£i PhĂ²ng'));
   if (!hpOpt) return;
   provSel.value = hpOpt.value;
   await onProvinceChange();
 
   const distSel = document.getElementById('ghn-district');
-  const nqOpt = Array.from(distSel.options).find((o) => o.text.includes('Ngô Quyền'));
+  const nqOpt = Array.from(distSel.options).find((o) => o.text.includes('NgĂ´ Quyá»n'));
   if (nqOpt) {
     distSel.value = nqOpt.value;
     await onDistrictChange();
     const wardSel = document.getElementById('ghn-ward');
-    const mcOpt = Array.from(wardSel.options).find((o) => o.text.includes('Máy Chai'));
+    const mcOpt = Array.from(wardSel.options).find((o) => o.text.includes('MĂ¡y Chai'));
     if (mcOpt) {
       wardSel.value = mcOpt.value;
       await recalculateGHNFee();
@@ -634,7 +634,7 @@ async function recalculateGHNFee() {
   const totalWeight = cart.reduce((sum, i) => sum + i.weight_gram * i.quantity, 0);
   const subtotal = cart.reduce((sum, i) => sum + i.unit_price * i.quantity, 0);
 
-  document.getElementById('ghn-fee-display').textContent = 'Đang gọi API GHN...';
+  document.getElementById('ghn-fee-display').textContent = 'Äang gá»i API GHN...';
   const t0 = performance.now();
   const res = await fetch('/api/ghn/calculate-fee', {
     method: 'POST',
@@ -653,14 +653,14 @@ async function recalculateGHNFee() {
   const latencyMs = Math.round(performance.now() - t0);
 
   currentShippingFee = Number(data.shipping_fee || 0);
-  document.getElementById('ghn-fee-display').textContent = `${formatVND(currentShippingFee)} [${data.source} • ${latencyMs}ms]`;
-  document.getElementById('ghn-weight-info').textContent = `Cân nặng thực: ${data.actual_weight}g | Quy đổi thể tích: ${data.volumetric_weight}g | Tính cước GHN: ${data.chargeable_weight}g`;
+  document.getElementById('ghn-fee-display').textContent = `${formatVND(currentShippingFee)} [${data.source} â€¢ ${latencyMs}ms]`;
+  document.getElementById('ghn-weight-info').textContent = `CĂ¢n náº·ng thá»±c: ${data.actual_weight}g | Quy Ä‘á»•i thá»ƒ tĂ­ch: ${data.volumetric_weight}g | TĂ­nh cÆ°á»›c GHN: ${data.chargeable_weight}g`;
   renderCart();
 }
 
-// ================= ĐẶT HÀNG & TẠO VẬN ĐƠN GHN =================
+// ================= Äáº¶T HĂ€NG & Táº O Váº¬N ÄÆ N GHN =================
 async function placeOrder() {
-  if (!cart.length) return alert('Giỏ hàng đang trống!');
+  if (!cart.length) return alert('Giá» hĂ ng Ä‘ang trá»‘ng!');
   const customer_name = document.getElementById('chk-name').value.trim();
   const customer_phone = document.getElementById('chk-phone').value.trim();
   const customer_email = document.getElementById('chk-email').value.trim();
@@ -671,7 +671,7 @@ async function placeOrder() {
   const wardSel = document.getElementById('ghn-ward');
 
   if (!customer_name || !customer_phone || !customer_email || !street || !provSel.value || !distSel.value || !wardSel.value) {
-    return alert('Vui lòng điền đầy đủ thông tin người nhận, email và địa chỉ 3 cấp GHN.');
+    return alert('Vui lĂ²ng Ä‘iá»n Ä‘áº§y Ä‘á»§ thĂ´ng tin ngÆ°á»i nháº­n, email vĂ  Ä‘á»‹a chá»‰ 3 cáº¥p GHN.');
   }
 
   const fullAddress = `${street}, ${wardSel.options[wardSel.selectedIndex].text}, ${distSel.options[distSel.selectedIndex].text}, ${provSel.options[provSel.selectedIndex].text}`;
@@ -690,7 +690,7 @@ async function placeOrder() {
 
   const btn = document.getElementById('btn-place-order');
   btn.disabled = true;
-  btn.textContent = 'ĐANG TẠO VẬN ĐƠN GHN & GỬI EMAIL...';
+  btn.textContent = 'ÄANG Táº O Váº¬N ÄÆ N GHN & Gá»¬I EMAIL...';
 
   try {
     const res = await fetch('/api/orders', {
@@ -742,17 +742,17 @@ async function placeOrder() {
     await loadProducts();
 
     document.getElementById('success-order-info').innerHTML = `
-      <div><strong>Mã đơn hàng:</strong> ${data.order.order_code}</div>
-      <div><strong>Mã vận đơn GHN:</strong> <span class="text-orange-600 font-extrabold">${data.order.ghn_order_code}</span> (${data.order.ghn_source})</div>
-      <div><strong>Email hóa đơn SMTP:</strong> <span class="font-bold ${data.order.email_status === 'SENT' ? 'text-emerald-600' : 'text-red-600'}">${data.order.email_status}</span> &rarr; ${customer_email}</div>
-      <div><strong>Tổng thanh toán COD:</strong> ${formatVND(data.order.total_amount)}</div>
+      <div><strong>MĂ£ Ä‘Æ¡n hĂ ng:</strong> ${data.order.order_code}</div>
+      <div><strong>MĂ£ váº­n Ä‘Æ¡n GHN:</strong> <span class="text-orange-600 font-extrabold">${data.order.ghn_order_code}</span> (${data.order.ghn_source})</div>
+      <div><strong>Email hĂ³a Ä‘Æ¡n SMTP:</strong> <span class="font-bold ${data.order.email_status === 'SENT' ? 'text-emerald-600' : 'text-red-600'}">${data.order.email_status}</span> &rarr; ${customer_email}</div>
+      <div><strong>Tá»•ng thanh toĂ¡n COD:</strong> ${formatVND(data.order.total_amount)}</div>
     `;
     document.getElementById('success-modal').classList.remove('hidden');
   } catch (err) {
-    alert('Đặt hàng thất bại: ' + err.message);
+    alert('Äáº·t hĂ ng tháº¥t báº¡i: ' + err.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = 'XÁC NHẬN ĐẶT HÀNG & TẠO VẬN ĐƠN GHN';
+    btn.textContent = 'XĂC NHáº¬N Äáº¶T HĂ€NG & Táº O Váº¬N ÄÆ N GHN';
   }
 }
 
@@ -760,13 +760,13 @@ function closeSuccessModal() { document.getElementById('success-modal').classLis
 function goTrackFromSuccess() { closeSuccessModal(); switchTab('track'); document.getElementById('track-code-input').value = lastCreatedCode; trackOrder(); }
 function goInboxFromSuccess() { closeSuccessModal(); switchTab('inbox'); }
 
-// ================= HỘP THƯ HÓA ĐƠN HTML =================
+// ================= Há»˜P THÆ¯ HĂ“A ÄÆ N HTML =================
 function renderEmailInbox() {
   document.getElementById('inbox-badge').textContent = emailInbox.length;
   const container = document.getElementById('email-inbox-list');
   if (!emailInbox.length) {
     container.innerHTML = `<div class="bg-white p-8 rounded-3xl border border-slate-200 text-center text-sm text-slate-500">
-      Chưa có hóa đơn điện tử nào. Hãy đặt thử một đơn giày Adidas để kiểm tra tính năng tự động gửi Email hóa đơn HTML!
+      ChÆ°a cĂ³ hĂ³a Ä‘Æ¡n Ä‘iá»‡n tá»­ nĂ o. HĂ£y Ä‘áº·t thá»­ má»™t Ä‘Æ¡n giĂ y Adidas Ä‘á»ƒ kiá»ƒm tra tĂ­nh nÄƒng tá»± Ä‘á»™ng gá»­i Email hĂ³a Ä‘Æ¡n HTML!
     </div>`;
     return;
   }
@@ -777,25 +777,25 @@ function renderEmailInbox() {
     <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
       <div class="bg-black text-white px-5 py-3.5 flex flex-wrap justify-between items-center gap-2">
         <div>
-          <div class="text-xs text-gray-400">Tới: ${mail.customer_email} • Lúc: ${mail.sent_at}</div>
-          <div class="font-extrabold text-sm">[ADIDAS] Xác nhận đơn hàng ${mail.order_code} - Mã vận đơn GHN: ${mail.ghn_order_code}</div>
+          <div class="text-xs text-gray-400">Tá»›i: ${mail.customer_email} â€¢ LĂºc: ${mail.sent_at}</div>
+          <div class="font-extrabold text-sm">[ADIDAS] XĂ¡c nháº­n Ä‘Æ¡n hĂ ng ${mail.order_code} - MĂ£ váº­n Ä‘Æ¡n GHN: ${mail.ghn_order_code}</div>
         </div>
         <span class="bg-emerald-500 text-white text-[11px] font-extrabold px-3 py-1 rounded-full">SMTP ${mail.email_status}</span>
       </div>
       <div class="p-5 space-y-3 text-xs">
         <div class="bg-slate-50 border-l-4 border-black p-3 space-y-1">
-          <div><strong>Khách hàng:</strong> ${mail.customer_name} (${mail.customer_phone})</div>
-          <div><strong>Địa chỉ giao GHN:</strong> ${mail.customer_address}</div>
-          <div><strong>Mã tra cứu vận đơn GHN:</strong> <span class="text-orange-600 font-bold">${mail.ghn_order_code}</span></div>
+          <div><strong>KhĂ¡ch hĂ ng:</strong> ${mail.customer_name} (${mail.customer_phone})</div>
+          <div><strong>Äá»‹a chá»‰ giao GHN:</strong> ${mail.customer_address}</div>
+          <div><strong>MĂ£ tra cá»©u váº­n Ä‘Æ¡n GHN:</strong> <span class="text-orange-600 font-bold">${mail.ghn_order_code}</span></div>
         </div>
         <div class="divide-y">
           ${mail.items.map((i) => `<div class="py-2 flex justify-between"><span><strong>${i.product_name}</strong> (Size ${i.size_eu} EU) &times; ${i.quantity}</span><strong>${formatVND(i.unit_price * i.quantity)}</strong></div>`).join('')}
         </div>
         <div class="border-t pt-2.5 text-right space-y-1">
-          <div>Tạm tính: <strong>${formatVND(mail.subtotal)}</strong></div>
-          <div>Giảm giá: <strong>- ${formatVND(mail.discount_amount)}</strong></div>
-          <div>Phí vận chuyển GHN: <strong>${formatVND(mail.shipping_fee)}</strong></div>
-          <div class="text-sm font-black text-orange-600">TỔNG THANH TOÁN: ${formatVND(mail.total_amount)}</div>
+          <div>Táº¡m tĂ­nh: <strong>${formatVND(mail.subtotal)}</strong></div>
+          <div>Giáº£m giĂ¡: <strong>- ${formatVND(mail.discount_amount)}</strong></div>
+          <div>PhĂ­ váº­n chuyá»ƒn GHN: <strong>${formatVND(mail.shipping_fee)}</strong></div>
+          <div class="text-sm font-black text-orange-600">Tá»”NG THANH TOĂN: ${formatVND(mail.total_amount)}</div>
         </div>
       </div>
     </div>`
@@ -803,7 +803,7 @@ function renderEmailInbox() {
     .join('');
 }
 
-// ================= TRA CỨU VẬN ĐƠN GHN =================
+// ================= TRA Cá»¨U Váº¬N ÄÆ N GHN =================
 async function trackOrder() {
   const code = document.getElementById('track-code-input').value.trim();
   if (!code) return;
@@ -823,41 +823,41 @@ async function trackOrder() {
     <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-5">
       <div class="flex flex-wrap justify-between gap-2 border-b pb-4">
         <div>
-          <div class="text-xs text-slate-500">Mã đơn hàng: <strong>${data.order_code}</strong></div>
-          <div class="text-xl font-black text-orange-600 mt-0.5">Mã vận đơn GHN: ${data.ghn_order_code}</div>
+          <div class="text-xs text-slate-500">MĂ£ Ä‘Æ¡n hĂ ng: <strong>${data.order_code}</strong></div>
+          <div class="text-xl font-black text-orange-600 mt-0.5">MĂ£ váº­n Ä‘Æ¡n GHN: ${data.ghn_order_code}</div>
         </div>
         <div class="text-right">
           <span class="bg-black text-white text-xs font-extrabold px-3.5 py-1.5 rounded-full">${data.shipping_status}</span>
-          <div class="text-xs text-slate-500 mt-1.5">Tổng thu hộ COD: <strong>${formatVND(data.total_amount)}</strong></div>
+          <div class="text-xs text-slate-500 mt-1.5">Tá»•ng thu há»™ COD: <strong>${formatVND(data.total_amount)}</strong></div>
         </div>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
-        <div class="p-3 rounded-2xl bg-emerald-600 text-white font-bold">1. Đã đặt hàng</div>
-        <div class="p-3 rounded-2xl ${currentStepIdx >= 0 ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-100'}">2. Đã tạo vận đơn GHN</div>
-        <div class="p-3 rounded-2xl ${currentStepIdx >= 1 ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-100'}">3. Đang giao hàng</div>
-        <div class="p-3 rounded-2xl ${currentStepIdx >= 2 ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-100'}">4. Hoàn thành</div>
+        <div class="p-3 rounded-2xl bg-emerald-600 text-white font-bold">1. ÄĂ£ Ä‘áº·t hĂ ng</div>
+        <div class="p-3 rounded-2xl ${currentStepIdx >= 0 ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-100'}">2. ÄĂ£ táº¡o váº­n Ä‘Æ¡n GHN</div>
+        <div class="p-3 rounded-2xl ${currentStepIdx >= 1 ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-100'}">3. Äang giao hĂ ng</div>
+        <div class="p-3 rounded-2xl ${currentStepIdx >= 2 ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-100'}">4. HoĂ n thĂ nh</div>
       </div>
 
       <div class="bg-slate-50 p-4 rounded-2xl text-xs text-slate-700 space-y-1.5">
-        <div><strong>Người nhận:</strong> ${data.customer_name} (${data.customer_phone})</div>
-        <div><strong>Địa chỉ nhận:</strong> ${data.customer_address}</div>
+        <div><strong>NgÆ°á»i nháº­n:</strong> ${data.customer_name} (${data.customer_phone})</div>
+        <div><strong>Äá»‹a chá»‰ nháº­n:</strong> ${data.customer_address}</div>
       </div>
     </div>`;
 }
 
-// ================= XÁC THỰC & PHÂN QUYỀN =================
+// ================= XĂC THá»°C & PHĂ‚N QUYá»€N =================
 function setAuthModalMode(mode = 'login') {
   const title = document.getElementById('auth-modal-title');
   const loginPanel = document.getElementById('login-panel');
   const registerPanel = document.getElementById('register-panel');
 
   if (mode === 'register') {
-    if (title) title.textContent = 'Đăng ký tài khoản';
+    if (title) title.textContent = 'ÄÄƒng kĂ½ tĂ i khoáº£n';
     if (loginPanel) loginPanel.classList.add('hidden');
     if (registerPanel) registerPanel.classList.remove('hidden');
   } else {
-    if (title) title.textContent = 'Đăng nhập tài khoản';
+    if (title) title.textContent = 'ÄÄƒng nháº­p tĂ i khoáº£n';
     if (loginPanel) loginPanel.classList.remove('hidden');
     if (registerPanel) registerPanel.classList.add('hidden');
   }
@@ -892,7 +892,7 @@ function updateUserUI() {
   const accountMenuName = document.getElementById('account-menu-name');
 
   if (!currentUser) {
-    if (authLabel) authLabel.textContent = 'Đăng nhập';
+    if (authLabel) authLabel.textContent = 'ÄÄƒng nháº­p';
     if (registerBtn) registerBtn.style.display = '';
     closeAccountMenu();
   } else if (currentUser.role === 'admin') {
@@ -900,8 +900,8 @@ function updateUserUI() {
     if (accountMenuName) accountMenuName.textContent = 'Admin';
     if (registerBtn) registerBtn.style.display = 'none';
   } else {
-    const displayName = currentUser.fullname || 'Tài khoản';
-    if (authLabel) authLabel.textContent = displayName.split(' ').slice(-2).join(' ') || 'Tài khoản';
+    const displayName = currentUser.fullname || 'TĂ i khoáº£n';
+    if (authLabel) authLabel.textContent = displayName.split(' ').slice(-2).join(' ') || 'TĂ i khoáº£n';
     if (accountMenuName) accountMenuName.textContent = displayName;
     if (registerBtn) registerBtn.style.display = 'none';
   }
@@ -948,6 +948,8 @@ async function loginRequest(email, password) {
   closeAuthModal();
   if (isAdminUser(data.user)) {
     switchTab('admin');
+  } else {
+    switchTab('store');
   }
 }
 
@@ -984,37 +986,7 @@ function switchAccountData(nextUser) {
   renderEmailInbox();
 }
 
-async function handleRegister(e) {
-  e.preventDefault();
-  const email = document.getElementById('reg-email').value;
-  const password = document.getElementById('reg-pass').value;
-  const res = await fetch('/api/auth/register', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      fullname: document.getElementById('reg-name').value,
-      email,
-      phone: document.getElementById('reg-phone').value,
-      password
-    })
-  });
-  const data = await res.json();
-  if (!res.ok) return alert(data.message);
-  await loginRequest(email, password);
-}
-
-function logout() {
-  closeAccountMenu();
-  switchAccountData(null);
-  authToken = '';
-  localStorage.removeItem('adidas_user');
-  localStorage.removeItem('adidas_token');
-  updateUserUI();
-  closeAuthModal();
-  if (!document.getElementById('view-admin').classList.contains('hidden')) checkAdminAccess();
-}
-
-// ================= QUẢN TRỊ ADMIN (GIAO DIỆN BẢNG SẢN PHẨM & UPLOAD ẢNH) =================
+// ================= QUáº¢N TRá» ADMIN (GIAO DIá»†N Báº¢NG Sáº¢N PHáº¨M & UPLOAD áº¢NH) =================
 async function checkAdminAccess() {
   const forbidden = document.getElementById('admin-forbidden');
   const dashboard = document.getElementById('admin-dashboard');
@@ -1063,9 +1035,9 @@ async function loadAdminData() {
   document.getElementById('kpi-revenue').textContent = formatVND(totalRev);
   document.getElementById('kpi-orders').textContent = orders.length;
   document.getElementById('kpi-delivered').textContent = `${deliveredCount} (${deliveredPct}%)`;
-  document.getElementById('kpi-stock').textContent = `${totalStock} đôi`;
+  document.getElementById('kpi-stock').textContent = `${totalStock} Ä‘Ă´i`;
 
-  // Biểu đồ tồn kho theo danh mục
+  // Biá»ƒu Ä‘á»“ tá»“n kho theo danh má»¥c
   const catMap = {};
   products.forEach((p) => {
     const st = (p.variants || []).reduce((s, v) => s + v.stock_quantity, 0);
@@ -1076,7 +1048,7 @@ async function loadAdminData() {
     .map(
       ([cat, val]) => `
     <div>
-      <div class="flex justify-between font-bold mb-1"><span>${cat}</span><span>${val} đôi</span></div>
+      <div class="flex justify-between font-bold mb-1"><span>${cat}</span><span>${val} Ä‘Ă´i</span></div>
       <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
         <div class="bg-black h-full rounded-full" style="width: ${Math.round((val / maxCat) * 100)}%"></div>
       </div>
@@ -1084,7 +1056,7 @@ async function loadAdminData() {
     )
     .join('');
 
-  // Biểu đồ trạng thái GHN
+  // Biá»ƒu Ä‘á»“ tráº¡ng thĂ¡i GHN
   const totalOrd = Math.max(1, orders.length);
   document.getElementById('chart-ghn-status').innerHTML = ['Ready to pick', 'Delivering', 'Delivered']
     .map((st) => {
@@ -1092,7 +1064,7 @@ async function loadAdminData() {
       const pct = Math.round((cnt / totalOrd) * 100);
       return `
       <div>
-        <div class="flex justify-between font-bold mb-1"><span>${st}</span><span>${cnt} đơn (${pct}%)</span></div>
+        <div class="flex justify-between font-bold mb-1"><span>${st}</span><span>${cnt} Ä‘Æ¡n (${pct}%)</span></div>
         <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
           <div class="bg-orange-600 h-full rounded-full" style="width: ${pct}%"></div>
         </div>
@@ -1100,12 +1072,12 @@ async function loadAdminData() {
     })
     .join('');
 
-  // Render Bảng Sản phẩm & Kho Size giống hệt ảnh mẫu
+  // Render Báº£ng Sáº£n pháº©m & Kho Size giá»‘ng há»‡t áº£nh máº«u
   document.getElementById('admin-products-tbody').innerHTML = products
     .map((p) => {
       const variants = p.variants || [];
       const totalProdStock = variants.reduce((sum, v) => sum + Number(v.stock_quantity || 0), 0);
-      const uniqueColors = [...new Set(variants.map((v) => v.color))].join(', ') || 'Trắng, Đen';
+      const uniqueColors = [...new Set(variants.map((v) => v.color))].join(', ') || 'Tráº¯ng, Äen';
       const activePrice = Number(p.sale_price || p.original_price);
       const skuCode = `PRD-${String(p.id).padStart(2, '0')}`;
 
@@ -1116,7 +1088,7 @@ async function loadAdminData() {
             <img src="${p.image_url}" alt="${p.name}" class="w-14 h-14 rounded-2xl object-cover border border-slate-200 bg-slate-100 shrink-0" />
             <div>
               <div class="font-extrabold text-slate-900 text-sm">${p.name}</div>
-              <div class="text-xs text-slate-400 mt-0.5">ID: ${skuCode} • ${variants.length} biến thể size</div>
+              <div class="text-xs text-slate-400 mt-0.5">ID: ${skuCode} â€¢ ${variants.length} biáº¿n thá»ƒ size</div>
             </div>
           </div>
         </td>
@@ -1130,22 +1102,22 @@ async function loadAdminData() {
           <span class="inline-block px-3 py-1 rounded-full text-xs font-bold ${
             totalProdStock > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'
           }">
-            ${totalProdStock} đôi
+            ${totalProdStock} Ä‘Ă´i
           </span>
         </td>
         <td class="py-4 px-5 text-right whitespace-nowrap">
           <button onclick="openProductFormModal(${p.id})" class="bg-black hover:bg-zinc-800 text-white px-4 py-2 rounded-full text-xs font-bold mr-1.5 transition">
-            Sửa / Kho Size
+            Sá»­a / Kho Size
           </button>
           <button onclick="deleteProduct(${p.id})" class="bg-red-50 hover:bg-red-100 text-red-600 px-3.5 py-2 rounded-full text-xs font-bold transition">
-            Xóa
+            XĂ³a
           </button>
         </td>
       </tr>`;
     })
     .join('');
 
-  // Render Bảng Đơn hàng
+  // Render Báº£ng ÄÆ¡n hĂ ng
   document.getElementById('admin-orders-body').innerHTML = orders
     .map(
       (o) => `
@@ -1173,7 +1145,7 @@ async function loadAdminData() {
       </td>
       <td class="p-4 text-right whitespace-nowrap">
         <button onclick="openShippingLabel(${o.id})" class="bg-orange-600 hover:bg-orange-700 text-white px-3 py-1.5 rounded-full text-xs font-bold mr-1">In tem GHN</button>
-        <button onclick="resendEmail(${o.id})" class="bg-slate-900 hover:bg-slate-700 text-white px-3 py-1.5 rounded-full text-xs font-bold">Gửi lại Mail</button>
+        <button onclick="resendEmail(${o.id})" class="bg-slate-900 hover:bg-slate-700 text-white px-3 py-1.5 rounded-full text-xs font-bold">Gá»­i láº¡i Mail</button>
       </td>
     </tr>`
     )
@@ -1191,7 +1163,7 @@ async function loadAdminData() {
           <div class="text-[11px] text-slate-500">${s.subtitle || ''}</div>
         </div>
       </div>
-      <button onclick="deleteSlide(${s.id})" class="bg-red-50 text-red-600 px-3 py-1.5 rounded-full text-xs font-bold">Xóa</button>
+      <button onclick="deleteSlide(${s.id})" class="bg-red-50 text-red-600 px-3 py-1.5 rounded-full text-xs font-bold">XĂ³a</button>
     </div>`
     )
     .join('');
@@ -1218,7 +1190,7 @@ async function loadAdminData() {
   }
 }
 
-// ================= MODAL THÊM / SỬA SẢN PHẨM & KHO SIZE (UPLOAD FILE ẢNH) =================
+// ================= MODAL THĂM / Sá»¬A Sáº¢N PHáº¨M & KHO SIZE (UPLOAD FILE áº¢NH) =================
 function openProductFormModal(productId = null) {
   let legacyDescription = document.getElementById('prod-form_desc');
   if (!legacyDescription) {
@@ -1241,7 +1213,7 @@ function openProductFormModal(productId = null) {
   if (productId) {
     const p = products.find((item) => item.id === productId);
     if (!p) return;
-    titleEl.textContent = `Chỉnh sửa Sản phẩm & Kho Size — ${p.name}`;
+    titleEl.textContent = `Chá»‰nh sá»­a Sáº£n pháº©m & Kho Size â€” ${p.name}`;
     idInput.value = p.id;
     document.getElementById('prod-form-name').value = p.name;
     document.getElementById('prod-form-cat').value = p.category;
@@ -1253,7 +1225,7 @@ function openProductFormModal(productId = null) {
 
     (p.variants || []).forEach((v) => addVariantRow(v));
   } else {
-    titleEl.textContent = 'Thêm sản phẩm Adidas mới';
+    titleEl.textContent = 'ThĂªm sáº£n pháº©m Adidas má»›i';
     idInput.value = '';
     document.getElementById('prod-form-name').value = '';
     document.getElementById('prod-form-cat').value = 'Originals';
@@ -1263,7 +1235,7 @@ function openProductFormModal(productId = null) {
     document.getElementById('prod-form_desc').value = '';
     previewImg.src = 'https://images.unsplash.com/photo-1587563871167-1ee9c731aefb?auto=format&fit=crop&w=400&q=80';
 
-    [39, 40, 41, 42].forEach((sz) => addVariantRow({ size_eu: sz, color: 'Trắng, Đen', stock_quantity: 10 }));
+    [39, 40, 41, 42].forEach((sz) => addVariantRow({ size_eu: sz, color: 'Tráº¯ng, Äen', stock_quantity: 10 }));
   }
 
   modal.classList.remove('hidden');
@@ -1280,7 +1252,7 @@ function previewProductImage(event) {
   }
 }
 
-function addVariantRow(v = { size_eu: 40, color: 'Trắng, Đen', stock_quantity: 10 }) {
+function addVariantRow(v = { size_eu: 40, color: 'Tráº¯ng, Äen', stock_quantity: 10 }) {
   const container = document.getElementById('variant-rows-container');
   const row = document.createElement('div');
   row.className = 'variant-item-row grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200';
@@ -1290,10 +1262,10 @@ function addVariantRow(v = { size_eu: 40, color: 'Trắng, Đen', stock_quantity
       <input type="number" min="36" max="45" value="${v.size_eu}" placeholder="Size EU" class="var-size w-full border rounded-lg px-2 py-1 text-xs font-bold bg-white" required />
     </div>
     <div class="col-span-5">
-      <input type="text" value="${v.color}" placeholder="Màu sắc" class="var-color w-full border rounded-lg px-2 py-1 text-xs bg-white" required />
+      <input type="text" value="${v.color}" placeholder="MĂ u sáº¯c" class="var-color w-full border rounded-lg px-2 py-1 text-xs bg-white" required />
     </div>
     <div class="col-span-3">
-      <input type="number" min="0" value="${v.stock_quantity}" placeholder="Tồn kho" class="var-stock w-full border rounded-lg px-2 py-1 text-xs font-bold bg-white" required />
+      <input type="number" min="0" value="${v.stock_quantity}" placeholder="Tá»“n kho" class="var-stock w-full border rounded-lg px-2 py-1 text-xs font-bold bg-white" required />
     </div>
     <div class="col-span-1 text-right">
       <button type="button" onclick="this.closest('.variant-item-row').remove()" class="text-red-600 font-black text-sm">&times;</button>
@@ -1309,8 +1281,8 @@ async function submitProductForm(e) {
   const price = document.getElementById('prod-form-price').value;
   const submitButton = e.submitter;
 
-  if (!name) return alert('Vui lòng nhập tên sản phẩm.');
-  if (!price || Number(price) <= 0) return alert('Vui lòng nhập giá niêm yết hợp lệ.');
+  if (!name) return alert('Vui lĂ²ng nháº­p tĂªn sáº£n pháº©m.');
+  if (!price || Number(price) <= 0) return alert('Vui lĂ²ng nháº­p giĂ¡ niĂªm yáº¿t há»£p lá»‡.');
 
   const formData = new FormData();
   formData.append('name', name);
@@ -1330,7 +1302,7 @@ async function submitProductForm(e) {
     stock_quantity: Number(row.querySelector('.var-stock').value)
   }));
 
-  if (!variants.length) return alert('Vui lòng thêm ít nhất một size và tồn kho.');
+  if (!variants.length) return alert('Vui lĂ²ng thĂªm Ă­t nháº¥t má»™t size vĂ  tá»“n kho.');
   formData.append('variants', JSON.stringify(variants));
 
   const url = editId ? `/api/admin/products/${editId}` : '/api/admin/products';
@@ -1338,7 +1310,7 @@ async function submitProductForm(e) {
 
   if (submitButton) {
     submitButton.disabled = true;
-    submitButton.textContent = 'ĐANG LƯU...';
+    submitButton.textContent = 'ÄANG LÆ¯U...';
   }
 
   try {
@@ -1350,24 +1322,24 @@ async function submitProductForm(e) {
     const data = await res.json().catch(() => ({}));
 
     if (!res.ok) {
-      return alert(`${data.message || 'Lỗi lưu sản phẩm'}${data.error ? ':\n' + data.error : ''}`);
+      return alert(`${data.message || 'Lá»—i lÆ°u sáº£n pháº©m'}${data.error ? ':\n' + data.error : ''}`);
     }
 
     closeProductFormModal();
     await loadProducts();
     await loadAdminData();
   } catch (error) {
-    alert('Không thể kết nối máy chủ: ' + error.message);
+    alert('KhĂ´ng thá»ƒ káº¿t ná»‘i mĂ¡y chá»§: ' + error.message);
   } finally {
     if (submitButton) {
       submitButton.disabled = false;
-      submitButton.textContent = 'LƯU SẢN PHẨM';
+      submitButton.textContent = 'LÆ¯U Sáº¢N PHáº¨M';
     }
   }
 }
 
 async function deleteProduct(id) {
-  if (!confirm('Xác nhận xóa sản phẩm này khỏi hệ thống?')) return;
+  if (!confirm('XĂ¡c nháº­n xĂ³a sáº£n pháº©m nĂ y khá»i há»‡ thá»‘ng?')) return;
   const res = await fetch(`/api/admin/products/${id}`, {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${authToken}` }
@@ -1414,19 +1386,19 @@ function openShippingLabel(orderId) {
   if (!o) return;
   document.getElementById('shipping-label-content').innerHTML = `
     <div class="flex justify-between items-center border-b-2 border-black pb-2">
-      <strong class="text-base tracking-widest">GIAO HÀNG NHANH</strong>
+      <strong class="text-base tracking-widest">GIAO HĂ€NG NHANH</strong>
       <span class="bg-black text-white px-2 py-0.5 font-bold">ADIDAS VMU</span>
     </div>
     <div class="text-center py-2 bg-slate-100 font-mono font-black text-base tracking-widest border border-dashed border-black">
       ${o.ghn_order_code}
     </div>
     <div class="space-y-1">
-      <div><strong>Người gửi:</strong> Kho Adidas Vietnam - Quận Ngô Quyền, Hải Phòng</div>
-      <div><strong>Người nhận:</strong> ${o.customer_name} - ${o.customer_phone}</div>
-      <div><strong>Địa chỉ giao:</strong> ${o.customer_address}</div>
+      <div><strong>NgÆ°á»i gá»­i:</strong> Kho Adidas Vietnam - Quáº­n NgĂ´ Quyá»n, Háº£i PhĂ²ng</div>
+      <div><strong>NgÆ°á»i nháº­n:</strong> ${o.customer_name} - ${o.customer_phone}</div>
+      <div><strong>Äá»‹a chá»‰ giao:</strong> ${o.customer_address}</div>
     </div>
     <div class="border-t-2 border-black pt-2 flex justify-between items-center">
-      <span>Tiền thu hộ (COD):</span>
+      <span>Tiá»n thu há»™ (COD):</span>
       <strong class="text-base">${formatVND(o.total_amount)}</strong>
     </div>`;
   document.getElementById('label-modal').classList.remove('hidden');
@@ -1466,7 +1438,7 @@ async function exportOrdersCsv() {
   URL.revokeObjectURL(url);
 }
 
-// ================= HIỂN THỊ THEO VAI TRÒ =================
+// ================= HIá»‚N THá» THEO VAI TRĂ’ =================
 applyRoleNavigationVisibility();
 
 function applyRoleNavigationVisibility() {
@@ -1482,12 +1454,17 @@ function applyRoleNavigationVisibility() {
     }
   });
 
-  ['nav-track', 'nav-inbox', 'view-track', 'view-inbox'].forEach((id) => {
+  ['nav-track', 'nav-inbox'].forEach((id) => {
     const element = document.getElementById(id);
     if (element) {
       element.style.display = isAdmin || guest ? 'none' : '';
       element.classList.toggle('hidden', isAdmin || guest);
     }
+  });
+
+  ['view-track', 'view-inbox'].forEach((id) => {
+    const element = document.getElementById(id);
+    if (element) element.classList.add('hidden');
   });
 
   const registerBtn = document.getElementById('register-btn');
@@ -1521,6 +1498,7 @@ document.addEventListener('click', (event) => {
   const accountWrap = document.getElementById('account-menu-wrap');
   if (accountWrap && !accountWrap.contains(event.target)) closeAccountMenu();
 });
+
 function toggleAuthMode(details) {
   setAuthModalMode(details?.open ? 'register' : 'login');
 }
