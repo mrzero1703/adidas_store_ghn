@@ -549,13 +549,21 @@ function renderCart() {
 
 // ================= Äá»A GIá»I 3 Cáº¤P & PHĂ SHIP GHN =================
 async function loadProvinces() {
+  const provinceSelect = document.getElementById('ghn-province');
   try {
-    const res = await fetch('/api/ghn/provinces');
+    const res = await fetch('/api/ghn/provinces', { cache: 'no-store' });
     const data = await res.json();
-    if (!Array.isArray(data)) return;
-    document.getElementById('ghn-province').innerHTML =
-      `<option value="">-- Tá»‰nh/ThĂ nh --</option>` + data.map((p) => `<option value="${p.ProvinceID}">${p.ProvinceName}</option>`).join('');
-  } catch (e) {}
+    if (!res.ok) throw new Error(data.error || data.message || 'Không thể tải tỉnh/thành');
+    if (!Array.isArray(data)) throw new Error('Dữ liệu GHN không hợp lệ');
+
+    provinceSelect.innerHTML =
+      `<option value="">-- Tỉnh/Thành --</option>` +
+      data.map((p) => `<option value="${p.ProvinceID}">${p.ProvinceName}</option>`).join('');
+  } catch (e) {
+    provinceSelect.innerHTML = `<option value="">-- Không tải được dữ liệu GHN --</option>`;
+    provinceSelect.disabled = true;
+    console.error('GHN load provinces error:', e);
+  }
 }
 
 async function onProvinceChange() {

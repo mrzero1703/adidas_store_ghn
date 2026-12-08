@@ -12,11 +12,18 @@ class GHNService {
   }
 
   getHeaders(includeShopId = false) {
+    if (!this.token) {
+      throw new Error('Thiếu GHN_TOKEN trong file .env');
+    }
+
     const headers = {
       'Content-Type': 'application/json',
       Token: this.token
     };
-    if (includeShopId && this.shopId) {
+    if (includeShopId) {
+      if (!this.shopId) {
+        throw new Error('Thiếu GHN_SHOP_ID trong file .env');
+      }
       headers.ShopId = this.shopId;
     }
     return headers;
