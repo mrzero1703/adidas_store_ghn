@@ -1,7 +1,6 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
-require('dotenv').config();
 
 const JWT_SECRET = process.env.JWT_SECRET || 'vmu_adidas_102278_secret_key';
 
