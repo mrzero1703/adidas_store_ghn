@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS password_reset_codes (
+  user_id INT UNSIGNED NOT NULL PRIMARY KEY,
+  code_hash BINARY(32),
+  requested_at DATETIME(3) NOT NULL,
+  expires_at DATETIME(3) NOT NULL,
+  attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  password_reset_at DATETIME(3),
+  FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

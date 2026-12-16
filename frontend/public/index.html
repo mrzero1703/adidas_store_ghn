@@ -511,19 +511,26 @@
     </div>
   </div>
 
-  <!-- MODAL ĐĂNG NHẬP / ĐĂNG KÝ -->
+  <!-- MODAL TÀI KHOẢN -->
   <div id="auth-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
     <div class="drawer-backdrop absolute inset-0" onclick="closeAuthModal()"></div>
-    <div class="relative bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" class="relative bg-white rounded-3xl max-w-md max-h-full overflow-y-auto w-full p-6 shadow-2xl space-y-4">
       <div class="flex justify-between items-center border-b pb-3">
         <h3 id="auth-modal-title" class="font-extrabold text-lg">Đăng nhập tài khoản</h3>
-        <button onclick="closeAuthModal()" class="text-gray-400 hover:text-black text-2xl">&times;</button>
+        <button type="button" aria-label="Đóng" onclick="closeAuthModal()" class="text-gray-400 hover:text-black text-2xl">&times;</button>
       </div>
 
       <div id="login-panel">
         <form onsubmit="handleLogin(event)" class="space-y-3">
-          <input id="login-email" type="email" required placeholder="Email đăng nhập" class="w-full border rounded-xl px-3.5 py-2.5 text-sm" />
-          <input id="login-pass" type="password" required placeholder="Mật khẩu" class="w-full border rounded-xl px-3.5 py-2.5 text-sm" />
+          <p id="login-status" role="status" class="hidden text-sm text-emerald-700"></p>
+          <input id="login-email" type="email" autocomplete="username" aria-label="Email đăng nhập" required placeholder="Email đăng nhập" class="w-full border rounded-xl px-3.5 py-2.5 text-sm" />
+          <div class="relative">
+            <input id="login-pass" type="password" autocomplete="current-password" aria-label="Mật khẩu" required placeholder="Mật khẩu" class="w-full border rounded-xl pl-3.5 pr-16 py-2.5 text-sm" />
+            <button type="button" data-password-toggle aria-pressed="false" aria-label="Hiện mật khẩu đăng nhập" aria-controls="login-pass" onclick="togglePasswordVisibility(this)" class="absolute inset-y-0 right-0 px-3.5 text-sm font-semibold text-slate-700">Hiện</button>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" onclick="openPasswordReset()" class="text-sm font-semibold text-orange-700 hover:underline">Quên mật khẩu?</button>
+          </div>
           <button type="submit" class="w-full bg-black hover:bg-zinc-800 text-white py-2.5 rounded-full font-bold text-sm">Đăng nhập</button>
         </form>
         <button type="button" onclick="openRegisterModal()" class="w-full border-t pt-3 mt-3 text-left cursor-pointer font-bold text-xs text-orange-600">
@@ -533,12 +540,48 @@
 
       <div id="register-panel" class="hidden">
         <form onsubmit="handleRegister(event)" class="space-y-2.5">
-          <input id="reg-name" required placeholder="Họ và tên" class="w-full border rounded-xl px-3 py-2" />
-          <input id="reg-email" type="email" required placeholder="Email" class="w-full border rounded-xl px-3 py-2" />
-          <input id="reg-phone" required placeholder="Số điện thoại" class="w-full border rounded-xl px-3 py-2" />
-          <input id="reg-pass" type="password" required placeholder="Mật khẩu" class="w-full border rounded-xl px-3 py-2" />
+          <input id="reg-name" autocomplete="name" aria-label="Họ và tên" required placeholder="Họ và tên" class="w-full border rounded-xl px-3 py-2" />
+          <input id="reg-email" type="email" autocomplete="email" aria-label="Email" required placeholder="Email" class="w-full border rounded-xl px-3 py-2" />
+          <input id="reg-phone" autocomplete="tel" aria-label="Số điện thoại" required placeholder="Số điện thoại" class="w-full border rounded-xl px-3 py-2" />
+          <div class="relative">
+            <input id="reg-pass" type="password" autocomplete="new-password" aria-label="Mật khẩu" required placeholder="Mật khẩu" class="w-full border rounded-xl pl-3 pr-16 py-2" />
+            <button type="button" data-password-toggle aria-pressed="false" aria-label="Hiện mật khẩu đăng ký" aria-controls="reg-pass" onclick="togglePasswordVisibility(this)" class="absolute inset-y-0 right-0 px-3.5 text-sm font-semibold text-slate-700">Hiện</button>
+          </div>
           <button type="submit" class="w-full bg-orange-600 hover:bg-orange-700 text-white py-2.5 rounded-full font-bold">Tạo tài khoản & Đăng nhập ngay</button>
         </form>
+      </div>
+
+      <div id="reset-panel" class="hidden space-y-3">
+        <form id="reset-form" onsubmit="handlePasswordRecovery(event)" class="space-y-3">
+          <div>
+            <label for="reset-email" class="block text-sm font-semibold mb-1">Email tài khoản</label>
+            <input id="reset-email" type="email" autocomplete="username" maxlength="254" required class="w-full border rounded-xl px-3.5 py-2.5 text-sm" />
+          </div>
+          <p id="reset-status" role="status" class="hidden text-sm text-slate-700"></p>
+          <fieldset id="reset-fields" class="hidden space-y-3" disabled>
+            <div>
+              <label for="reset-code" class="block text-sm font-semibold mb-1">Mã xác nhận</label>
+              <input id="reset-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" placeholder="8 chữ số" required class="w-full border rounded-xl px-3.5 py-2.5 text-sm" />
+            </div>
+            <div>
+              <label for="reset-pass" class="block text-sm font-semibold mb-1">Mật khẩu mới</label>
+              <div class="relative">
+                <input id="reset-pass" type="password" autocomplete="new-password" required class="w-full border rounded-xl pl-3.5 pr-16 py-2.5 text-sm" />
+                <button type="button" data-password-toggle aria-pressed="false" aria-label="Hiện mật khẩu mới" aria-controls="reset-pass" onclick="togglePasswordVisibility(this)" class="absolute inset-y-0 right-0 px-3.5 text-sm font-semibold text-slate-700">Hiện</button>
+              </div>
+            </div>
+            <div>
+              <label for="reset-confirm" class="block text-sm font-semibold mb-1">Nhập lại mật khẩu mới</label>
+              <input id="reset-confirm" type="password" autocomplete="new-password" required class="w-full border rounded-xl px-3.5 py-2.5 text-sm" />
+            </div>
+          </fieldset>
+          <button id="reset-submit" type="submit" class="w-full bg-black hover:bg-zinc-800 disabled:opacity-60 text-white py-2.5 rounded-full font-bold text-sm">Gửi mã qua email</button>
+          <div id="reset-email-actions" class="hidden flex flex-wrap justify-between gap-3 text-sm font-semibold">
+            <button id="reset-resend" type="button" onclick="handlePasswordRecovery(event, true)" class="text-orange-700 hover:underline disabled:opacity-60">Gửi lại mã</button>
+            <button type="button" onclick="openPasswordReset('')" class="text-slate-700 hover:underline">Dùng email khác</button>
+          </div>
+        </form>
+        <button type="button" onclick="setAuthModalMode('login')" class="w-full border-t pt-3 text-left text-sm font-semibold text-slate-700 hover:underline">Quay lại đăng nhập</button>
       </div>
     </div>
   </div>
@@ -581,7 +624,7 @@
   <script src="/js/catalog.js" defer></script>
   <script src="/js/cart.js" defer></script>
   <script src="/js/checkout.js" defer></script>
-  <script src="/js/account.js" defer></script>
+  <script src="/js/account.js?v=145381cfe345" defer></script>
   <script src="/js/admin.js" defer></script>
   <script src="/app.js" defer></script>
 </body>
