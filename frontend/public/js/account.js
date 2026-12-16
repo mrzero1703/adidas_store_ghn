@@ -1,16 +1,33 @@
-function setAuthModalMode(mode = 'login') {
-  const title = document.getElementById('auth-modal-title');
-  const loginPanel = document.getElementById('login-panel');
-  const registerPanel = document.getElementById('register-panel');
+const authModalTitles = {
+  login: 'Đăng nhập tài khoản',
+  register: 'Đăng ký tài khoản',
+  reset: 'Đặt lại mật khẩu'
+};
+let passwordRecovery = null;
 
-  if (mode === 'register') {
-    if (title) title.textContent = 'Đăng ký tài khoản';
-    if (loginPanel) loginPanel.classList.add('hidden');
-    if (registerPanel) registerPanel.classList.remove('hidden');
-  } else {
-    if (title) title.textContent = 'Đăng nhập tài khoản';
-    if (loginPanel) loginPanel.classList.remove('hidden');
-    if (registerPanel) registerPanel.classList.add('hidden');
+function setAuthModalMode(mode = 'login') {
+  document.getElementById('auth-modal-title').textContent = authModalTitles[mode];
+  for (const panel of Object.keys(authModalTitles)) {
+    document.getElementById(`${panel}-panel`).classList.toggle('hidden', panel !== mode);
+  }
+  if (mode !== 'reset') clearPasswordRecovery();
+  document.getElementById('login-status').classList.add('hidden');
+  hideAuthPasswords();
+}
+
+function setPasswordVisibility(button, visible) {
+  document.getElementById(button.getAttribute('aria-controls')).type = visible ? 'text' : 'password';
+  button.textContent = visible ? 'Ẩn' : 'Hiện';
+  button.setAttribute('aria-pressed', String(visible));
+}
+
+function togglePasswordVisibility(button) {
+  setPasswordVisibility(button, button.getAttribute('aria-pressed') !== 'true');
+}
+
+function hideAuthPasswords() {
+  for (const button of document.querySelectorAll('#auth-modal [data-password-toggle]')) {
+    setPasswordVisibility(button, false);
   }
 }
 
@@ -29,7 +46,111 @@ function openAuthModal(forceLogin = false) {
   document.getElementById('auth-modal').classList.remove('hidden');
 }
 
-function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
+function closeAuthModal() {
+  document.getElementById('auth-modal').classList.add('hidden');
+  clearPasswordRecovery();
+  hideAuthPasswords();
+}
+
+function clearPasswordRecovery() {
+  passwordRecovery = null;
+  document.getElementById('reset-form').reset();
+}
+
+function setPasswordRecoveryStatus(message, isError = false) {
+  const status = document.getElementById('reset-status');
+  status.textContent = message;
+  status.classList.toggle('hidden', !message);
+  status.classList.toggle('text-red-700', isError);
+  status.classList.toggle('text-slate-700', !isError);
+}
+
+function setPasswordRecoveryStep(email) {
+  const enterCode = Boolean(email);
+  const emailInput = document.getElementById('reset-email');
+  emailInput.value = email;
+  emailInput.readOnly = enterCode;
+  const fields = document.getElementById('reset-fields');
+  fields.disabled = !enterCode;
+  fields.classList.toggle('hidden', !enterCode);
+  document.getElementById('reset-email-actions').classList.toggle('hidden', !enterCode);
+  document.getElementById('reset-submit').textContent = enterCode ? 'Đặt lại mật khẩu' : 'Gửi mã qua email';
+}
+
+function openPasswordReset(email = document.getElementById('login-email').value) {
+  clearPasswordRecovery();
+  passwordRecovery = {};
+  setPasswordRecoveryStep('');
+  setPasswordRecoveryStatus('');
+  document.getElementById('reset-submit').disabled = false;
+  document.getElementById('reset-resend').disabled = false;
+  setAuthModalMode('reset');
+  const emailInput = document.getElementById('reset-email');
+  emailInput.value = email;
+  emailInput.focus();
+}
+
+async function handlePasswordRecovery(event, resend = false) {
+  event.preventDefault();
+  const flow = passwordRecovery;
+  const submitButton = document.getElementById('reset-submit');
+  if (!flow || submitButton.disabled) return;
+
+  const resendButton = document.getElementById('reset-resend');
+  const email = flow.email || document.getElementById('reset-email').value.trim();
+  const requestCode = resend || !flow.email;
+  const payload = { email };
+  if (!requestCode) {
+    payload.code = document.getElementById('reset-code').value;
+    payload.password = document.getElementById('reset-pass').value;
+    if (payload.password !== document.getElementById('reset-confirm').value) {
+      setPasswordRecoveryStatus('Hai mật khẩu mới chưa khớp.', true);
+      document.getElementById('reset-confirm').focus();
+      return;
+    }
+  }
+
+  submitButton.disabled = true;
+  resendButton.disabled = true;
+  setPasswordRecoveryStatus(requestCode ? 'Đang yêu cầu mã…' : 'Đang đặt lại mật khẩu…');
+  try {
+    const route = requestCode ? 'forgot-password' : 'reset-password';
+    const response = await fetch(`/api/auth/${route}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json();
+    if (passwordRecovery !== flow) return;
+    if (!response.ok) {
+      setPasswordRecoveryStatus(data.message, true);
+      return;
+    }
+    if (requestCode) {
+      flow.email = email;
+      setPasswordRecoveryStep(email);
+      setPasswordRecoveryStatus(data.message);
+      document.getElementById('reset-code').value = '';
+      document.getElementById('reset-code').focus();
+    } else {
+      setAuthModalMode('login');
+      document.getElementById('login-email').value = email;
+      const loginPassword = document.getElementById('login-pass');
+      loginPassword.value = '';
+      const loginStatus = document.getElementById('login-status');
+      loginStatus.textContent = data.message;
+      loginStatus.classList.remove('hidden');
+      loginPassword.focus();
+    }
+  } catch {
+    if (passwordRecovery === flow) setPasswordRecoveryStatus('Không thể kết nối máy chủ. Vui lòng thử lại.', true);
+  } finally {
+    if (passwordRecovery === flow) {
+      submitButton.disabled = false;
+      resendButton.disabled = false;
+    }
+  }
+}
 
 function closeAccountMenu() {
   document.getElementById('account-menu')?.classList.add('hidden');

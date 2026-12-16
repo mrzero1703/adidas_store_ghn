@@ -15,6 +15,28 @@ class MailService {
     return Number(amount).toLocaleString('vi-VN') + ' VNĐ';
   }
 
+  isConfigured() {
+    return Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+  }
+
+  async sendPasswordResetCode(email, code, expiresInMinutes) {
+    await this.transporter.sendMail({
+      from: `"ADIDAS VIETNAM STORE" <${process.env.SMTP_USER}>`,
+      to: { address: email },
+      subject: '[ADIDAS] Mã đặt lại mật khẩu',
+      text: `Mã đặt lại mật khẩu của bạn là ${code}. Mã có hiệu lực trong ${expiresInMinutes} phút và dùng một lần. Hãy dùng mã từ yêu cầu gần nhất. Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.`
+    });
+  }
+
+  async sendPasswordChangedNotice(email) {
+    await this.transporter.sendMail({
+      from: `"ADIDAS VIETNAM STORE" <${process.env.SMTP_USER}>`,
+      to: { address: email },
+      subject: '[ADIDAS] Mật khẩu đã được thay đổi',
+      text: 'Mật khẩu tài khoản Adidas của bạn đã được đặt lại. Nếu bạn không thực hiện thay đổi này, hãy đặt lại mật khẩu và liên hệ cửa hàng.'
+    });
+  }
+
   // 1. Gửi Email hóa đơn HTML tự động khi đặt hàng thành công (FR-07, US-04)
   async sendInvoiceEmail(orderInfo) {
     const {
