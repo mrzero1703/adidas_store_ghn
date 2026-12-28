@@ -1,4 +1,29 @@
+const fs = require('fs');
+const path = require('path');
 const axios = require('axios');
+require('../config/env');
+
+// Lưu lại danh sách địa giới đã tải để dùng khi GHN mất kết nối
+const CACHE_FILE = path.join(__dirname, '..', 'data', 'ghn-cache.json');
+let cache = {};
+try { cache = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8')); } catch (e) {}
+
+async function cached(key, load) {
+  try {
+    const data = await load();
+    if (data.length) {
+      cache[key] = data;
+      try {
+        fs.mkdirSync(path.dirname(CACHE_FILE), { recursive: true });
+        fs.writeFileSync(CACHE_FILE, JSON.stringify(cache));
+      } catch (e) {}
+    }
+    return data;
+  } catch (error) {
+    if (cache[key]) return cache[key];
+    throw error;
+  }
+}
 
 class GHNService {
   constructor() {
@@ -11,54 +36,66 @@ class GHNService {
   }
 
   getHeaders(includeShopId = false) {
-    if (!this.token) {
-      throw new Error('Thiếu GHN_TOKEN trong file .env');
-    }
+    if (!this.token) throw new Error('Thiếu GHN_TOKEN trong file .env');
+    if (includeShopId && !this.shopId) throw new Error('Thiếu GHN_SHOP_ID trong file .env');
 
     const headers = {
       'Content-Type': 'application/json',
       Token: this.token
     };
     if (includeShopId) {
-      if (!this.shopId) {
-        throw new Error('Thiếu GHN_SHOP_ID trong file .env');
-      }
       headers.ShopId = this.shopId;
     }
     return headers;
   }
 
+  async fetchProvinces() {
+    const res = await axios.get(`${this.apiUrl}/master-data/province`, { headers: this.getHeaders(false), timeout: 5000 });
+    return res.data.data || [];
+  }
+
   // 1. Lấy danh sách Tỉnh/Thành phố từ GHN (FR-04)
   async getProvinces() {
-    const res = await axios.get(`${this.apiUrl}/master-data/province`, {
-      headers: this.getHeaders(false),
-      timeout: 5000
-    });
-    return res.data.data || [];
+    return cached('provinces', () => this.fetchProvinces());
   }
 
   // 2. Lấy danh sách Quận/Huyện theo ProvinceID (FR-04)
   async getDistricts(provinceId) {
-    const res = await axios.post(
-      `${this.apiUrl}/master-data/district`,
-      { province_id: Number(provinceId) },
-      { headers: this.getHeaders(false), timeout: 5000 }
-    );
-    return res.data.data || [];
+    return cached(`districts:${Number(provinceId)}`, async () => {
+      const res = await axios.post(`${this.apiUrl}/master-data/district`, { province_id: Number(provinceId) },
+        { headers: this.getHeaders(false), timeout: 5000 });
+      return res.data.data || [];
+    });
   }
 
   // 3. Lấy danh sách Phường/Xã theo DistrictID (FR-04)
   async getWards(districtId) {
-    const res = await axios.post(
-      `${this.apiUrl}/master-data/ward`,
-      { district_id: Number(districtId) },
-      { headers: this.getHeaders(false), timeout: 5000 }
-    );
-    return res.data.data || [];
+    return cached(`wards:${Number(districtId)}`, async () => {
+      const res = await axios.post(`${this.apiUrl}/master-data/ward`, { district_id: Number(districtId) },
+        { headers: this.getHeaders(false), timeout: 5000 });
+      return res.data.data || [];
+    });
+  }
+
+  async isReachable() {
+    try {
+      await this.fetchProvinces();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Hủy vận đơn trên GHN
+  async cancelOrder(orderCode) {
+    const res = await axios.post(`${this.apiUrl}/v2/switch-status/cancel`, { order_codes: [orderCode] },
+      { headers: this.getHeaders(true), timeout: 5000 });
+    const result = res.data.data?.[0];
+    if (result && result.result === false) throw new Error(result.message || 'GHN từ chối hủy vận đơn.');
   }
 
   // 4. Tính phí vận chuyển GHN + Quy đổi trọng lượng BR-02 + Dự phòng lỗi NFR-04 (FR-05)
-  async calculateFee({ to_district_id, to_ward_code, weight = 1200, length = 33, width = 22, height = 12, insurance_value = 0 }) {
+  async calculateFee({ to_province_id, to_district_id, to_ward_code, weight = 1200, length = 33, width = 22, height = 12, insurance_value = 0 }) {
     // Quy tắc BR-02: W_quy_đổi (kg) = (Dài x Rộng x Cao) / 5000 -> đổi sang gram (* 1000)
     const volumetricWeightGram = Math.round(((length * width * height) / 5000) * 1000);
     const chargeableWeight = Math.max(Number(weight), volumetricWeightGram);
@@ -93,8 +130,8 @@ class GHNService {
     } catch (error) {
       // Đáp ứng NFR-04: Tự động chuyển sang bảng phí Local dự phòng khi GHN API gián đoạn
       console.warn('GHN CalculateFee Fallback:', error.response?.data?.message || error.message);
-      const isHaiPhongDistrict = [1526, 1527, 1528, 1529, 1530, 1531, 1532].includes(Number(to_district_id));
-      const fallbackFee = isHaiPhongDistrict ? 22000 : 35000;
+      const isHaiPhong = Number(to_province_id) === 224; // ProvinceID Hải Phòng trên GHN
+      const fallbackFee = isHaiPhong ? 22000 : 35000;
 
       return {
         shipping_fee: fallbackFee,
@@ -115,6 +152,7 @@ class GHNService {
       to_ward_code,
       to_district_id,
       cod_amount,
+      client_order_code,
       weight = 1200,
       length = 33,
       width = 22,
@@ -127,7 +165,8 @@ class GHNService {
 
     try {
       const payload = {
-        payment_type_id: 2, // Người nhận thanh toán COD
+        payment_type_id: 1, // Shop trả phí cho GHN (phí ship đã nằm trong tiền thu hộ)
+        client_order_code, // Gọi lại với cùng mã sẽ không tạo vận đơn trùng
         note: 'Đơn hàng giày Adidas chính hãng - Cho xem hàng, không thử',
         required_note: 'CHOXEMHANGKHONGTHU',
         to_name,
@@ -146,7 +185,7 @@ class GHNService {
           name: `${item.product_name} (Size ${item.size_eu})`,
           quantity: Number(item.quantity),
           price: Number(item.unit_price),
-          weight: 1000
+          weight: Number(item.weight_gram || 1200)
         }))
       };
 
@@ -161,9 +200,9 @@ class GHNService {
         source: 'GHN_API_LIVE'
       };
     } catch (error) {
-      // Dự phòng sinh mã vận đơn chuẩn định dạng báo cáo nếu Sandbox từ chối địa giới test
+      // GHN từ chối hoặc mất kết nối: trả mã tạm, đơn giữ trạng thái chờ tạo vận đơn
       console.warn('GHN CreateOrder Fallback:', error.response?.data?.message || error.message);
-      const fallbackCode = `GHN_ADIDAS_${Date.now().toString().slice(-6)}`;
+      const fallbackCode = `LOCAL_${require('node:crypto').randomBytes(5).toString('hex').toUpperCase()}`;
       return {
         ghn_order_code: fallbackCode,
         expected_delivery_time: new Date(Date.now() + 3 * 86400000).toISOString(),

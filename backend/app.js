@@ -12,6 +12,8 @@ const { prepareUploadDirectory } = require('./middleware/upload');
 
 function createApp() {
   const app = express();
+  // Frontend/Nginx chạy cùng máy chuyển tiếp địa chỉ thật của khách qua X-Forwarded-For
+  app.set('trust proxy', 'loopback');
 
   app.use(cors());
   app.use(express.json());

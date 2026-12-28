@@ -1,7 +1,8 @@
 const authModalTitles = {
   login: 'Đăng nhập tài khoản',
   register: 'Đăng ký tài khoản',
-  reset: 'Đặt lại mật khẩu'
+  reset: 'Đặt lại mật khẩu',
+  profile: 'Tài khoản của tôi'
 };
 let passwordRecovery = null;
 
@@ -31,19 +32,20 @@ function hideAuthPasswords() {
   }
 }
 
-function openAuthModal(forceLogin = false) {
-  if (currentUser && !forceLogin) {
-    const menu = document.getElementById('account-menu');
-    const authBtn = document.getElementById('auth-btn');
-    const willOpen = menu.classList.contains('hidden');
-    menu.classList.toggle('hidden', !willOpen);
-    authBtn?.setAttribute('aria-expanded', String(willOpen));
-    return;
-  }
-
+function openAuthModal() {
   closeAccountMenu();
   setAuthModalMode('login');
-  document.getElementById('auth-modal').classList.remove('hidden');
+  $('auth-modal').classList.remove('hidden');
+}
+
+function openProfile() {
+  closeAccountMenu();
+  setAuthModalMode('profile');
+  $('profile-email').textContent = currentUser.email;
+  $('profile-name').value = currentUser.fullname || '';
+  $('profile-phone').value = currentUser.phone || '';
+  $('password-form').reset();
+  $('auth-modal').classList.remove('hidden');
 }
 
 function closeAuthModal() {
@@ -180,141 +182,143 @@ function updateUserUI() {
   applyRoleNavigationVisibility();
 }
 
-async function handleQuickRoleSwitch(role) {
-  if (role === 'guest') logout();
-  else if (role === 'customer') await loginRequest('son102278@vmu.edu.vn', '123456');
-  else if (role === 'admin') {
-    await loginRequest('admin@adidas.vn', '123456');
-    if (!document.getElementById('view-admin').classList.contains('hidden')) checkAdminAccess();
-  }
-}
-
-async function fillAndLogin(email, password) {
-  document.getElementById('login-email').value = email;
-  document.getElementById('login-pass').value = password;
-  await loginRequest(email, password);
+function setCurrentUser(user) {
+  currentUser = user;
+  localStorage.setItem('adidas_user', JSON.stringify(user));
+  updateUserUI();
 }
 
 async function handleLogin(e) {
   e.preventDefault();
-  await loginRequest(document.getElementById('login-email').value, document.getElementById('login-pass').value);
+  await loginRequest($('login-email').value, $('login-pass').value);
 }
 
 async function loginRequest(email, password) {
-  const res = await fetch('/api/auth/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password })
-  });
-  const data = await res.json();
-  if (!res.ok) return alert(data.message);
+  const r = await api('/api/auth/login', { method: 'POST', json: { email, password } });
+  if (!r.ok) return alert(r.data.message);
 
-  authToken = data.token;
+  authToken = r.data.token;
   localStorage.setItem('adidas_token', authToken);
-
-  if (isAdminUser(data.user) || currentUser?.id !== data.user.id) {
-    switchAccountData(data.user);
-  } else {
-    currentUser = data.user;
-    localStorage.setItem('adidas_user', JSON.stringify(currentUser));
-  }
-
-  updateUserUI();
+  switchAccountData(r.data.user);
+  setCurrentUser(r.data.user);
+  $('login-pass').value = '';
+  $('register-panel').querySelector('form').reset();
   closeAuthModal();
   switchTab(isAdminUser() ? 'admin' : 'store');
+  if (!isAdminUser()) {
+    fillCheckoutFromAccount();
+    await syncCart();
+  }
+}
+
+// Đổi giỏ hàng theo tài khoản; giỏ lúc chưa đăng nhập được gộp vào tài khoản khách
+function switchAccountData(nextUser) {
+  const guestCart = currentUser ? [] : cart;
+  if (currentUser) saveCart();
+  currentUser = nextUser;
+
+  if (isAdminUser()) {
+    cart = [];
+  } else {
+    cart = getStoredJSON(cartStorageKey(), []);
+    if (nextUser) {
+      for (const item of guestCart) {
+        const same = cart.find((c) => c.variant_id === item.variant_id);
+        if (same) same.quantity = Math.max(same.quantity, item.quantity);
+        else cart.push(item);
+      }
+      localStorage.removeItem(cartStorageKey(null));
+      saveCart();
+    }
+  }
+  clearPersonalData();
+}
+
+// Xóa mọi thông tin của người dùng trước đó khỏi giao diện
+function clearPersonalData() {
+  appliedCoupons = [];
+  quote = null;
+  adminOrdersCache = [];
+  lastCreatedCode = '';
+  ['chk-name', 'chk-phone', 'chk-email', 'chk-address', 'coupon-input', 'track-code-input',
+    'manual-province', 'manual-district', 'manual-ward', 'profile-name', 'profile-phone'].forEach((id) => ($(id).value = ''));
+  ['track-result', 'my-orders-list', 'success-order-info', 'shipping-label-content',
+    'admin-orders-body', 'admin-users-body'].forEach((id) => ($(id).innerHTML = ''));
+  $('profile-email').textContent = '';
+  $('password-form').reset();
+  $('ghn-province').value = '';
+  resetSelect('ghn-district', 'Quận/Huyện');
+  resetSelect('ghn-ward', 'Phường/Xã');
+  ['success-modal', 'label-modal', 'product-form-modal', 'cart-drawer'].forEach((id) => $(id).classList.add('hidden'));
 }
 
 function logout() {
+  $('login-email').value = '';
+  $('login-pass').value = '';
+  switchAccountData(null);
   authToken = '';
   localStorage.removeItem('adidas_token');
-  switchAccountData(null);
+  localStorage.removeItem('adidas_user');
   updateUserUI();
   closeAuthModal();
   switchTab('store');
-}
-
-function persistAccountSession(user = currentUser) {
-  if (isAdminUser(user)) {
-    localStorage.removeItem(cartStorageKey(user));
-    localStorage.removeItem(inboxStorageKey(user));
-    return;
-  }
-  localStorage.setItem(cartStorageKey(user), JSON.stringify(cart));
-  localStorage.setItem(inboxStorageKey(user), JSON.stringify(emailInbox));
-}
-
-function switchAccountData(nextUser) {
-  persistAccountSession(currentUser);
-  currentUser = nextUser;
-
-  if (isAdminUser(nextUser)) {
-    cart = [];
-    emailInbox = [];
-    localStorage.removeItem(cartStorageKey(nextUser));
-    localStorage.removeItem(inboxStorageKey(nextUser));
-  } else {
-    cart = getStoredJSON(cartStorageKey(nextUser), []);
-    emailInbox = getStoredJSON(inboxStorageKey(nextUser), []);
-  }
-  appliedCoupons = [];
-  currentShippingFee = 0;
-
-  if (currentUser) {
-    localStorage.setItem('adidas_user', JSON.stringify(currentUser));
-  } else {
-    localStorage.removeItem('adidas_user');
-  }
-  renderCart();
-  renderEmailInbox();
+  refreshCart();
 }
 
 async function handleRegister(e) {
   e.preventDefault();
-  const email = document.getElementById('reg-email').value;
-  const password = document.getElementById('reg-pass').value;
-  const res = await fetch('/api/auth/register', {
+  const email = $('reg-email').value;
+  const password = $('reg-pass').value;
+  const r = await api('/api/auth/register', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      fullname: document.getElementById('reg-name').value,
-      email,
-      phone: document.getElementById('reg-phone').value,
-      password
-    })
+    json: { fullname: $('reg-name').value, email, phone: $('reg-phone').value, password }
   });
-  const data = await res.json();
-  if (!res.ok) return alert(data.message);
+  if (!r.ok) return alert(r.data.message);
   await loginRequest(email, password);
+}
+
+async function handleProfile(e) {
+  e.preventDefault();
+  const r = await api('/api/auth/profile', {
+    method: 'PUT',
+    json: { fullname: $('profile-name').value, phone: $('profile-phone').value }
+  });
+  if (r.ok) setCurrentUser({ ...currentUser, ...r.data.user });
+  alert(r.data.message);
+}
+
+async function handlePassword(e) {
+  e.preventDefault();
+  if ($('pass-new').value !== $('pass-confirm').value) return alert('Hai mật khẩu mới chưa khớp.');
+  const r = await api('/api/auth/password', {
+    method: 'PUT',
+    json: { current_password: $('pass-current').value, new_password: $('pass-new').value }
+  });
+  if (r.ok) {
+    authToken = r.data.token;
+    localStorage.setItem('adidas_token', authToken);
+    $('password-form').reset();
+    hideAuthPasswords();
+  }
+  alert(r.data.message);
 }
 
 function openRegisterModal() {
   closeAccountMenu();
   setAuthModalMode('register');
-  document.getElementById('auth-modal').classList.remove('hidden');
+  $('auth-modal').classList.remove('hidden');
 }
 
 document.addEventListener('click', (event) => {
-  const accountWrap = document.getElementById('account-menu-wrap');
+  const accountWrap = $('account-menu-wrap');
   if (accountWrap && !accountWrap.contains(event.target)) closeAccountMenu();
 });
 
-function toggleAuthMode(details) {
-  setAuthModalMode(details?.open ? 'register' : 'login');
-}
-
 function handleAccountClick() {
+  if (!currentUser) return openAuthModal();
   closeAuthModal();
-  if (currentUser) {
-    const menu = document.getElementById('account-menu');
-    const authBtn = document.getElementById('auth-btn');
-    if (!menu) return;
-
-    const willOpen = menu.classList.contains('hidden');
-    menu.classList.toggle('hidden', !willOpen);
-    authBtn?.setAttribute('aria-expanded', String(willOpen));
-    return;
-  }
-
-  setAuthModalMode('login');
-  document.getElementById('auth-modal').classList.remove('hidden');
+  const menu = $('account-menu');
+  const willOpen = menu.classList.contains('hidden');
+  menu.classList.toggle('hidden', !willOpen);
+  $('auth-btn').setAttribute('aria-expanded', String(willOpen));
 }

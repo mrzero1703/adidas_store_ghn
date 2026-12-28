@@ -1,5 +1,8 @@
 const nodemailer = require('nodemailer');
 
+const escapeHtml = (v) =>
+  String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
 class MailService {
   constructor() {
     this.transporter = nodemailer.createTransport({
@@ -53,13 +56,20 @@ class MailService {
       total_amount
     } = orderInfo;
 
+    // Đơn chưa có vận đơn GHN thì không được báo là đã tạo
+    const hasShipment = !String(ghn_order_code).startsWith('LOCAL_');
+    const shipmentText = hasShipment
+      ? 'Đơn hàng của bạn đã được tạo vận đơn trên hệ thống <strong>Giao Hàng Nhanh (GHN)</strong>.'
+      : 'Chúng tôi đã nhận đơn hàng. Vận đơn giao hàng sẽ được tạo sau.';
+    const shownCode = hasShipment ? ghn_order_code : 'Đang chờ tạo';
+
     const itemRows = items
       .map(
         (item) => `
         <tr>
           <td style="padding: 10px; border-bottom: 1px solid #e5e7eb;">
-            <strong>${item.product_name}</strong><br/>
-            <span style="font-size: 12px; color: #6b7280;">Size: ${item.size_eu} EU | Màu: ${item.color}</span>
+            <strong>${escapeHtml(item.product_name)}</strong><br/>
+            <span style="font-size: 12px; color: #6b7280;">Size: ${item.size_eu} EU | Màu: ${escapeHtml(item.color)}</span>
           </td>
           <td style="padding: 10px; border-bottom: 1px solid #e5e7eb; text-align: center;">${item.quantity}</td>
           <td style="padding: 10px; border-bottom: 1px solid #e5e7eb; text-align: right;">${this.formatCurrency(item.unit_price * item.quantity)}</td>
@@ -71,18 +81,18 @@ class MailService {
       <div style="font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; border: 1px solid #111827;">
         <div style="background-color: #000000; color: #ffffff; padding: 20px; text-align: center;">
           <h1 style="margin: 0; letter-spacing: 3px; font-size: 24px;">ADIDAS VIETNAM</h1>
-          <p style="margin: 6px 0 0; font-size: 13px; color: #d1d5db;">XÁC NHẬN ĐƠN HÀNG & VẬN ĐƠN GIAO HÀNG NHANH</p>
+          <p style="margin: 6px 0 0; font-size: 13px; color: #d1d5db;">XÁC NHẬN ĐƠN HÀNG</p>
         </div>
 
         <div style="padding: 24px;">
-          <p>Xin chào <strong>${customer_name}</strong>,</p>
-          <p>Cảm ơn bạn đã đặt mua giày tại hệ thống <strong>ADIDAS VIETNAM</strong>. Đơn hàng của bạn đã được khởi tạo vận đơn tự động trên hệ thống <strong>Giao Hàng Nhanh (GHN)</strong>.</p>
+          <p>Xin chào <strong>${escapeHtml(customer_name)}</strong>,</p>
+          <p>Cảm ơn bạn đã đặt mua giày tại hệ thống <strong>ADIDAS VIETNAM</strong>. ${shipmentText}</p>
 
           <div style="background-color: #f3f4f6; border-left: 4px solid #000000; padding: 14px; margin: 18px 0;">
-            <p style="margin: 4px 0;"><strong>Mã đơn hàng:</strong> ${order_code}</p>
-            <p style="margin: 4px 0;"><strong>Mã vận đơn GHN:</strong> <span style="color: #ea580c; font-weight: bold;">${ghn_order_code}</span></p>
-            <p style="margin: 4px 0;"><strong>Người nhận:</strong> ${customer_name} (${customer_phone})</p>
-            <p style="margin: 4px 0;"><strong>Địa chỉ giao:</strong> ${customer_address}</p>
+            <p style="margin: 4px 0;"><strong>Mã đơn hàng:</strong> ${escapeHtml(order_code)}</p>
+            <p style="margin: 4px 0;"><strong>Mã vận đơn GHN:</strong> <span style="color: #ea580c; font-weight: bold;">${escapeHtml(shownCode)}</span></p>
+            <p style="margin: 4px 0;"><strong>Người nhận:</strong> ${escapeHtml(customer_name)} (${escapeHtml(customer_phone)})</p>
+            <p style="margin: 4px 0;"><strong>Địa chỉ giao:</strong> ${escapeHtml(customer_address)}</p>
           </div>
 
           <table style="width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px;">
@@ -109,12 +119,12 @@ class MailService {
         </div>
 
         <div style="background-color: #f9fafb; padding: 14px; text-align: center; font-size: 12px; color: #6b7280; border-top: 1px solid #e5e7eb;">
-          Đồ án Tích hợp Hệ thống - Nhóm 12 - Trường Đại học Hàng hải Việt Nam (VMU)
+          ADIDAS VIETNAM STORE
         </div>
       </div>
     `;
 
-    const subject = `[ADIDAS] Xác nhận đơn hàng ${order_code} - Mã vận đơn GHN: ${ghn_order_code}`;
+    const subject = `[ADIDAS] Xác nhận đơn hàng ${order_code}${hasShipment ? ` - Mã vận đơn GHN: ${ghn_order_code}` : ''}`;
 
     await this.transporter.sendMail({
       from: `"ADIDAS VIETNAM STORE" <${process.env.SMTP_USER}>`,
