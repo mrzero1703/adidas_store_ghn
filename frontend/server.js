@@ -29,6 +29,8 @@ function createApp(backendUrl) {
   app.use(['/api', '/uploads'], (req, res) => {
     const headers = forwardHeaders(req.headers);
     delete headers.host;
+    // Cho backend biết địa chỉ thật của khách (dùng để giới hạn đăng nhập sai)
+    headers['x-forwarded-for'] = [req.headers['x-forwarded-for'], req.socket.remoteAddress].filter(Boolean).join(', ');
 
     const upstream = transport.request(backend, {
       method: req.method,
