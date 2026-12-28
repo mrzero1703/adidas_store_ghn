@@ -39,7 +39,6 @@ CREATE TABLE IF NOT EXISTS product_variants (
   size_eu DOUBLE NOT NULL,
   color VARCHAR(100) NOT NULL,
   stock_quantity INT UNSIGNED NOT NULL DEFAULT 0,
-  is_active TINYINT(1) NOT NULL DEFAULT 1,
   FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -58,11 +57,7 @@ CREATE TABLE IF NOT EXISTS coupons (
   discount_type ENUM('PERCENT', 'FIXED') NOT NULL,
   discount_value DECIMAL(14, 2) NOT NULL,
   max_discount DECIMAL(14, 2),
-  is_active BOOLEAN NOT NULL DEFAULT TRUE,
-  usage_limit INT NULL,
-  per_customer_limit INT NULL DEFAULT 1,
-  min_order_value DECIMAL(12, 0) NOT NULL DEFAULT 0,
-  expires_at DATETIME NULL
+  is_active BOOLEAN NOT NULL DEFAULT TRUE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS orders (
@@ -79,13 +74,6 @@ CREATE TABLE IF NOT EXISTS orders (
   status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE IF NOT EXISTS order_coupons (
-  order_id INT UNSIGNED NOT NULL,
-  coupon_id INT UNSIGNED NOT NULL,
-  PRIMARY KEY (order_id, coupon_id),
-  FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS order_details (
@@ -128,5 +116,6 @@ CREATE TABLE IF NOT EXISTS email_logs (
 
 INSERT IGNORE INTO coupons (code, type, discount_type, discount_value) VALUES
   ('ADIDAS10', 'ORDER', 'PERCENT', 10),
+  ('VMU102278', 'ORDER', 'FIXED', 200000),
   ('FREESHIP', 'SHIPPING', 'FIXED', 35000),
   ('SHIP15K', 'SHIPPING', 'FIXED', 15000);

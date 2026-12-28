@@ -26,17 +26,17 @@ async function withTransaction(action) {
   }
 }
 
-async function findAccount(connection, email, excludedEmails) {
+async function findAccount(connection, email, demoEmails) {
   const [[account]] = await connection.execute(
     'SELECT id, email FROM users WHERE email = ? FOR UPDATE',
     [email]
   );
-  return account && !excludedEmails.includes(account.email.toLowerCase()) ? account : null;
+  return account && !demoEmails.includes(account.email.toLowerCase()) ? account : null;
 }
 
-async function issueCode(email, secret, excludedEmails) {
+async function issueCode(email, secret, demoEmails) {
   const delivery = await withTransaction(async (connection) => {
-    const account = await findAccount(connection, email, excludedEmails);
+    const account = await findAccount(connection, email, demoEmails);
     if (!account) return null;
 
     const [[previous]] = await connection.execute(
@@ -61,9 +61,9 @@ async function issueCode(email, secret, excludedEmails) {
   if (delivery) await mail.sendPasswordResetCode(delivery.email, delivery.code, codeLifetimeMinutes);
 }
 
-async function resetPassword(email, code, password, secret, excludedEmails) {
+async function resetPassword(email, code, password, secret, demoEmails) {
   return withTransaction(async (connection) => {
-    const account = await findAccount(connection, email, excludedEmails);
+    const account = await findAccount(connection, email, demoEmails);
     if (!account) return null;
 
     const [[reset]] = await connection.execute(

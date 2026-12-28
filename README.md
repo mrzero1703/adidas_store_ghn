@@ -6,8 +6,8 @@ Website bán giày Adidas với danh mục sản phẩm, giỏ hàng, đặt hà
 
 - **Mua hàng.** Khách xem và lọc sản phẩm, chọn size và màu theo tồn kho, thêm vào giỏ, áp mã giảm giá và nhập địa chỉ nhận hàng. Giỏ hàng được lưu trong trình duyệt bằng `localStorage`.
 - **Tài khoản.** Người dùng có thể hiện hoặc ẩn mật khẩu khi đăng nhập và đăng ký. Liên kết **Quên mật khẩu?** gửi mã 8 chữ số qua email để tạo mật khẩu mới.
-- **Đặt hàng và giao hàng.** Máy chủ tự tính giá, phí ship và giảm giá, lưu đơn, trừ tồn kho rồi yêu cầu GHN tạo vận đơn COD và gửi hóa đơn qua Gmail. Khách tra cứu bằng mã đơn hàng hoặc mã vận đơn, người đã đăng nhập xem và hủy được đơn của mình khi hàng chưa giao đi.
-- **Quản trị.** Tài khoản có vai trò `admin` dùng JWT để truy cập API quản trị sản phẩm, biến thể, tồn kho, banner, tài khoản và đơn hàng. Trang quản trị có thống kê, cập nhật trạng thái giao hàng theo đúng thứ tự (hủy hoặc hoàn hàng thì cộng lại kho), tạo lại vận đơn bị lỗi, gửi lại hóa đơn và xuất CSV.
+- **Đặt hàng và giao hàng.** Backend kiểm tra giá và tồn kho trong MySQL, lưu đơn, trừ tồn kho và yêu cầu GHN tạo vận đơn COD. Sau khi lưu đơn, backend gửi hóa đơn HTML qua Gmail SMTP và ghi trạng thái gửi. Khách có thể tra cứu trạng thái đã lưu bằng mã đơn hàng hoặc mã vận đơn.
+- **Quản trị.** Tài khoản có vai trò `admin` dùng JWT để truy cập API quản trị sản phẩm, biến thể, tồn kho, banner, tài khoản và đơn hàng. Trang quản trị có thống kê, cập nhật trạng thái giao hàng, gửi lại hóa đơn và xuất đơn hàng CSV.
 
 ```mermaid
 flowchart LR
@@ -35,8 +35,7 @@ Tạo `.env` từ [.env.example](.env.example) nếu chưa có. Dùng `Copy-Item
 | Biến môi trường | Dùng để cấu hình |
 | --- | --- |
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Kết nối MySQL. Database mặc định là `adidas_store`. |
-| `JWT_SECRET` | Bắt buộc. Khóa ký token đăng nhập. Dùng chuỗi ngẫu nhiên riêng cho mỗi môi trường. |
-| `SEED_ADMIN_PASSWORD` | Mật khẩu cho `admin@adidas.vn`, chỉ dùng khi bảng `users` còn trống. |
+| `JWT_SECRET` | Khóa ký token đăng nhập. Dùng chuỗi ngẫu nhiên riêng cho mỗi môi trường. |
 | `PORT`, `BACKEND_HOST`, `BACKEND_PORT` | Frontend mặc định dùng cổng `3000`, backend nghe ở `127.0.0.1:3001`. |
 | `GHN_API_URL`, `GHN_TOKEN`, `GHN_SHOP_ID` | Địa chỉ API, tài khoản và cửa hàng GHN. `.env.example` dùng môi trường thử nghiệm của GHN. |
 | `SMTP_USER`, `SMTP_PASS` | Địa chỉ Gmail và mật khẩu ứng dụng để gửi hóa đơn và mã đặt lại mật khẩu. |
@@ -52,15 +51,9 @@ mysql -h localhost -u root -p -e "CREATE DATABASE IF NOT EXISTS adidas_store CHA
 mysql -h localhost -u root -p adidas_store -e "source backend/database/schema.sql"
 ```
 
-Schema tạo bảng và mã giảm giá mẫu. Thêm sản phẩm, ảnh và banner từ trang quản trị. Khi bảng `users` trống, backend tạo tài khoản quản trị `admin@adidas.vn` bằng mật khẩu `SEED_ADMIN_PASSWORD`. Khách hàng tự đăng ký.
+Schema tạo bảng và mã giảm giá mẫu. Thêm sản phẩm, ảnh và banner từ trang quản trị. Khi bảng `users` trống, backend tạo các tài khoản để thử luồng khách hàng và quản trị. [Định nghĩa tài khoản mẫu](backend/controllers/UserController.js#L23).
 
-Với database đã tạo từ bản cũ, không cần chạy lại file SQL: backend tự thêm các cột và bảng còn thiếu khi khởi động, không xóa dữ liệu. Nên sao lưu database trước. Đổi mật khẩu một tài khoản bằng lệnh sau.
-
-```bash
-node backend/scripts/set-password.js admin@adidas.vn
-```
-
-Chức năng quên mật khẩu cần `SMTP_USER` và `SMTP_PASS`. Mã có hiệu lực 10 phút. Tài khoản `admin@adidas.vn` không nhận mã qua email.
+Với database đã tạo từ bản cũ, chạy [migration đặt lại mật khẩu](backend/database/migrations/001_password_reset_codes.sql) trước khi khởi động backend mới. Chức năng gửi mã cần `SMTP_USER`, `SMTP_PASS` và `JWT_SECRET`. Mã có hiệu lực 10 phút. Tài khoản mẫu dùng để đăng nhập thử. Khôi phục qua email áp dụng với các tài khoản có email do người dùng đăng ký.
 
 ### 3. Mở cửa hàng
 
@@ -79,7 +72,7 @@ npm run start:frontend
 
 ### Thử giao hàng và hóa đơn
 
-Danh mục và quản trị có thể chạy với MySQL trước khi cấu hình GHN và Gmail. Để thử chọn địa chỉ, tính phí và tạo vận đơn, điền `GHN_TOKEN` và `GHN_SHOP_ID` của môi trường thử nghiệm. Khi GHN không phản hồi, phí ship lấy theo bảng dự phòng và đơn ở trạng thái "Chờ tạo vận đơn" để quản trị viên tạo lại. `SENT` và `FAILED` là trạng thái gửi hóa đơn qua Gmail SMTP.
+Danh mục và quản trị có thể chạy với MySQL trước khi cấu hình GHN và Gmail. Để thử chọn địa chỉ, tính phí và tạo vận đơn, điền `GHN_TOKEN` và `GHN_SHOP_ID` của môi trường thử nghiệm. Khi yêu cầu tính phí hoặc tạo vận đơn gặp lỗi, `LOCAL_FALLBACK` biểu thị phí hoặc mã dự phòng do dự án tạo. `SENT` và `FAILED` là trạng thái gửi hóa đơn qua Gmail SMTP.
 
 ## Cấu trúc mã nguồn
 
@@ -95,4 +88,4 @@ Danh mục và quản trị có thể chạy với MySQL trước khi cấu hìn
 
 ## Triển khai trên VPS
 
-Cửa hàng dùng MySQL riêng trên VPS và có thể chạy cùng ứng dụng IoT dùng SQLite. Cài thư viện ở thư mục gốc, tạo `.env` trên VPS và chạy `backend/server.js` bằng systemd. Cấu hình Nginx phục vụ `frontend/public/` và chuyển tiếp `/api/` cùng `/uploads/` tới cổng nội bộ của backend. Trước khi nhận đơn thật, cấu hình HTTPS, đặt `X-Forwarded-For` trong Nginx, đổi mật khẩu quản trị và kiểm thử quyền truy cập cùng luồng thanh toán COD.
+Cửa hàng dùng MySQL riêng trên VPS và có thể chạy cùng ứng dụng IoT dùng SQLite. Cài thư viện ở thư mục gốc, tạo `.env` trên VPS và chạy `backend/server.js` bằng systemd. Cấu hình Nginx phục vụ `frontend/public/` và chuyển tiếp `/api/` cùng `/uploads/` tới cổng nội bộ của backend. Trước khi nhận đơn thật, cấu hình HTTPS, khóa tài khoản mẫu và kiểm thử quyền truy cập cùng luồng thanh toán COD.

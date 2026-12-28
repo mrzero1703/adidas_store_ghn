@@ -1,219 +1,305 @@
-// ================= ĐỊA CHỈ NHẬN HÀNG =================
-const placeholderOption = (text) => `<option value="">-- ${text} --</option>`;
-const options = (list, value, label) =>
-  list.map((x) => `<option value="${escapeHtml(x[value])}">${escapeHtml(x[label])}</option>`).join('');
-
-// Không lấy được dữ liệu GHN thì cho nhập địa chỉ bằng tay
-function setManualAddress(on) {
-  manualAddress = on;
-  $('address-select').classList.toggle('hidden', on);
-  $('address-manual').classList.toggle('hidden', !on);
-}
-
 async function loadProvinces() {
-  const r = await api('/api/ghn/provinces');
-  if (!r.ok || !Array.isArray(r.data) || !r.data.length) return setManualAddress(true);
-  setManualAddress(false);
-  $('ghn-province').innerHTML = placeholderOption('Tỉnh/Thành') + options(r.data, 'ProvinceID', 'ProvinceName');
-}
+  const provinceSelect = document.getElementById('ghn-province');
+  try {
+    const res = await fetch('/api/ghn/provinces', { cache: 'no-store' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || data.message || 'Không thể tải tỉnh/thành');
+    if (!Array.isArray(data)) throw new Error('Dữ liệu GHN không hợp lệ');
 
-function resetSelect(id, text) {
-  $(id).innerHTML = placeholderOption(text);
-  $(id).disabled = true;
+    provinceSelect.innerHTML =
+      `<option value="">-- Tỉnh/Thành --</option>` +
+      data.map((p) => `<option value="${p.ProvinceID}">${p.ProvinceName}</option>`).join('');
+  } catch (e) {
+    provinceSelect.innerHTML = `<option value="">-- Không tải được dữ liệu GHN --</option>`;
+    provinceSelect.disabled = true;
+    console.error('GHN load provinces error:', e);
+  }
 }
 
 async function onProvinceChange() {
-  const provinceId = $('ghn-province').value;
-  resetSelect('ghn-district', 'Quận/Huyện');
-  resetSelect('ghn-ward', 'Phường/Xã');
-  refreshCart();
-  if (!provinceId) return;
-  const r = await api(`/api/ghn/districts/${provinceId}`);
-  if (!r.ok || !Array.isArray(r.data)) return setManualAddress(true);
-  $('ghn-district').innerHTML += options(r.data, 'DistrictID', 'DistrictName');
-  $('ghn-district').disabled = false;
+  const provinceId = document.getElementById('ghn-province').value;
+  const distSel = document.getElementById('ghn-district');
+  const wardSel = document.getElementById('ghn-ward');
+  wardSel.innerHTML = `<option value="">-- Phường/Xã --</option>`;
+  wardSel.disabled = true;
+
+  if (!provinceId) {
+    distSel.innerHTML = `<option value="">-- Quận/Huyện --</option>`;
+    distSel.disabled = true;
+    return;
+  }
+  const res = await fetch(`/api/ghn/districts/${provinceId}`);
+  const data = await res.json();
+  distSel.innerHTML = `<option value="">-- Quận/Huyện --</option>` + data.map((d) => `<option value="${d.DistrictID}">${d.DistrictName}</option>`).join('');
+  distSel.disabled = false;
 }
 
 async function onDistrictChange() {
-  const districtId = $('ghn-district').value;
-  resetSelect('ghn-ward', 'Phường/Xã');
-  refreshCart();
-  if (!districtId) return;
-  const r = await api(`/api/ghn/wards/${districtId}`);
-  if (!r.ok || !Array.isArray(r.data)) return setManualAddress(true);
-  $('ghn-ward').innerHTML += options(r.data, 'WardCode', 'WardName');
-  $('ghn-ward').disabled = false;
+  const districtId = document.getElementById('ghn-district').value;
+  const wardSel = document.getElementById('ghn-ward');
+  if (!districtId) {
+    wardSel.innerHTML = `<option value="">-- Phường/Xã --</option>`;
+    wardSel.disabled = true;
+    return;
+  }
+  const res = await fetch(`/api/ghn/wards/${districtId}`);
+  const data = await res.json();
+  wardSel.innerHTML = `<option value="">-- Phường/Xã --</option>` + data.map((w) => `<option value="${w.WardCode}">${w.WardName}</option>`).join('');
+  wardSel.disabled = false;
 }
 
-function onWardChange() {
-  return refreshCart();
+async function onWardChange() {
+  await recalculateGHNFee();
 }
 
-// ================= ĐẶT HÀNG =================
-const selectedText = (id) => $(id).options[$(id).selectedIndex].text;
+async function fillTestAddressUS02() {
+  if (!document.getElementById('chk-name').value) document.getElementById('chk-name').value = 'Đỗ Hoàng Minh Sơn';
+  if (!document.getElementById('chk-phone').value) document.getElementById('chk-phone').value = '0857645286';
+  if (!document.getElementById('chk-email').value) document.getElementById('chk-email').value = currentUser?.email || 'sonnhat0710@gmail.com';
+  document.getElementById('chk-address').value = 'Số 12 Đường Máy Chai';
 
+  const provSel = document.getElementById('ghn-province');
+  const hpOpt = Array.from(provSel.options).find((o) => o.text.includes('Hải Phòng'));
+  if (!hpOpt) return;
+  provSel.value = hpOpt.value;
+  await onProvinceChange();
+
+  const distSel = document.getElementById('ghn-district');
+  const nqOpt = Array.from(distSel.options).find((o) => o.text.includes('Ngô Quyền'));
+  if (nqOpt) {
+    distSel.value = nqOpt.value;
+    await onDistrictChange();
+    const wardSel = document.getElementById('ghn-ward');
+    const mcOpt = Array.from(wardSel.options).find((o) => o.text.includes('Máy Chai'));
+    if (mcOpt) {
+      wardSel.value = mcOpt.value;
+      await recalculateGHNFee();
+    }
+  }
+}
+
+async function recalculateGHNFee() {
+  const to_district_id = document.getElementById('ghn-district').value;
+  const to_ward_code = document.getElementById('ghn-ward').value;
+  const simulateOffline = document.getElementById('simulate-ghn-offline').checked;
+
+  if (!to_district_id || !to_ward_code || !cart.length) {
+    currentShippingFee = 0;
+    renderCart();
+    return;
+  }
+
+  const totalWeight = cart.reduce((sum, i) => sum + i.weight_gram * i.quantity, 0);
+  const subtotal = cart.reduce((sum, i) => sum + i.unit_price * i.quantity, 0);
+
+  document.getElementById('ghn-fee-display').textContent = 'Đang gọi API GHN...';
+  const t0 = performance.now();
+  const res = await fetch('/api/ghn/calculate-fee', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      to_district_id: simulateOffline ? -9999 : to_district_id,
+      to_ward_code,
+      weight: totalWeight,
+      length: 33,
+      width: 22,
+      height: 12 * cart.reduce((s, i) => s + i.quantity, 0),
+      insurance_value: subtotal
+    })
+  });
+  const data = await res.json();
+  const latencyMs = Math.round(performance.now() - t0);
+
+  currentShippingFee = Number(data.shipping_fee || 0);
+  document.getElementById('ghn-fee-display').textContent = `${formatVND(currentShippingFee)} [${data.source} • ${latencyMs}ms]`;
+  document.getElementById('ghn-weight-info').textContent = `Cân nặng thực: ${data.actual_weight}g | Quy đổi thể tích: ${data.volumetric_weight}g | Tính cước GHN: ${data.chargeable_weight}g`;
+  renderCart();
+}
+
+// ================= ĐẶT HÀNG & TẠO VẬN ĐƠN GHN =================
 async function placeOrder() {
   if (!cart.length) return alert('Giỏ hàng đang trống!');
-  const customer_name = $('chk-name').value.trim();
-  const customer_phone = $('chk-phone').value.trim();
-  const customer_email = $('chk-email').value.trim();
-  const street = $('chk-address').value.trim();
+  const customer_name = document.getElementById('chk-name').value.trim();
+  const customer_phone = document.getElementById('chk-phone').value.trim();
+  const customer_email = document.getElementById('chk-email').value.trim();
+  const street = document.getElementById('chk-address').value.trim();
 
-  const parts = manualAddress
-    ? ['manual-ward', 'manual-district', 'manual-province'].map((id) => $(id).value.trim())
-    : $('ghn-ward').value ? ['ghn-ward', 'ghn-district', 'ghn-province'].map(selectedText) : [];
+  const provSel = document.getElementById('ghn-province');
+  const distSel = document.getElementById('ghn-district');
+  const wardSel = document.getElementById('ghn-ward');
 
-  if (!customer_name || !customer_phone || !customer_email || !street || parts.length !== 3 || parts.some((x) => !x)) {
-    return alert('Vui lòng điền đầy đủ thông tin người nhận, email và địa chỉ.');
+  if (!customer_name || !customer_phone || !customer_email || !street || !provSel.value || !distSel.value || !wardSel.value) {
+    return alert('Vui lòng điền đầy đủ thông tin người nhận, email và địa chỉ 3 cấp GHN.');
   }
-  if (!isPhone(customer_phone)) return alert('Số điện thoại không đúng (10 chữ số, bắt đầu bằng 0).');
 
-  const btn = $('btn-place-order');
-  const label = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = 'ĐANG XỬ LÝ...';
-  try {
-    if (!quote || quote.shipping_fee === null) await refreshCart();
-    if (!quote || quote.shipping_fee === null) return alert($('cart-message').textContent || 'Chưa tính được phí vận chuyển.');
-
-    const r = await api('/api/orders', {
-      method: 'POST',
-      json: {
-        ...orderPayload(),
-        customer_name,
-        customer_address: [street, ...parts].join(', '),
-        expected_total: quote.total_amount
-      }
-    });
-    if (!r.ok) {
-      alert('Đặt hàng thất bại: ' + (r.data.message || 'Lỗi không xác định'));
-      return await syncCart();
+  const fullAddress = `${street}, ${wardSel.options[wardSel.selectedIndex].text}, ${distSel.options[distSel.selectedIndex].text}, ${provSel.options[provSel.selectedIndex].text}`;
+  const subtotal = cart.reduce((sum, i) => sum + i.unit_price * i.quantity, 0);
+  let discount_amount = 0;
+  appliedCoupons.forEach((c) => {
+    if (c.type === 'ORDER') {
+      discount_amount += c.discount_type === 'PERCENT' ? Math.min((subtotal * c.discount_value) / 100, c.max_discount || Infinity) : Number(c.discount_value);
+    } else {
+      discount_amount += Math.min(Number(c.discount_value), currentShippingFee);
     }
+  });
+
+  const snapshotItems = [...cart];
+  const snapshotShipping = currentShippingFee;
+
+  const btn = document.getElementById('btn-place-order');
+  btn.disabled = true;
+  btn.textContent = 'ĐANG TẠO VẬN ĐƠN GHN & GỬI EMAIL...';
+
+  try {
+    const res = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_id: currentUser ? currentUser.id : null,
+        customer_name,
+        customer_email,
+        customer_phone,
+        customer_address: fullAddress,
+        to_province_id: Number(provSel.value),
+        to_district_id: Number(distSel.value),
+        to_ward_code: wardSel.value,
+        items: cart.map((c) => ({ variant_id: c.variant_id, quantity: c.quantity })),
+        discount_amount,
+        shipping_fee: currentShippingFee
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message);
+
+    lastCreatedCode = data.order.ghn_order_code;
+    emailInbox.unshift({
+      order_code: data.order.order_code,
+      ghn_order_code: data.order.ghn_order_code,
+      customer_name,
+      customer_email,
+      customer_phone,
+      customer_address: fullAddress,
+      items: snapshotItems,
+      subtotal,
+      discount_amount,
+      shipping_fee: snapshotShipping,
+      total_amount: data.order.total_amount,
+      email_status: data.order.email_status,
+      sent_at: new Date().toLocaleString('vi-VN')
+    });
+    localStorage.setItem(inboxStorageKey(), JSON.stringify(emailInbox));
+    renderEmailInbox();
 
     cart = [];
     appliedCoupons = [];
+    currentShippingFee = 0;
     saveCart();
-    $('chk-address').value = '';
-    await refreshCart();
+    renderCart();
     toggleCart(false);
     await loadProducts();
-    showSuccess(r.data.order, customer_email);
+
+    document.getElementById('success-order-info').innerHTML = `
+      <div><strong>Mã đơn hàng:</strong> ${data.order.order_code}</div>
+      <div><strong>Mã vận đơn GHN:</strong> <span class="text-orange-600 font-extrabold">${data.order.ghn_order_code}</span> (${data.order.ghn_source})</div>
+      <div><strong>Email hóa đơn SMTP:</strong> <span class="font-bold ${data.order.email_status === 'SENT' ? 'text-emerald-600' : 'text-red-600'}">${data.order.email_status}</span> &rarr; ${customer_email}</div>
+      <div><strong>Tổng thanh toán COD:</strong> ${formatVND(data.order.total_amount)}</div>
+    `;
+    document.getElementById('success-modal').classList.remove('hidden');
+  } catch (err) {
+    alert('Đặt hàng thất bại: ' + err.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = label;
+    btn.textContent = 'XÁC NHẬN ĐẶT HÀNG & TẠO VẬN ĐƠN GHN';
   }
 }
 
-function showSuccess(order, email) {
-  const live = order.ghn_source === 'GHN_API_LIVE';
-  const sent = order.email_status === 'SENT';
-  lastCreatedCode = order.order_code;
-  $('success-title').textContent = live ? 'Đặt hàng thành công!' : 'Đã nhận đơn hàng';
-  $('success-order-info').innerHTML = `
-    <div><strong>Mã đơn hàng:</strong> ${escapeHtml(order.order_code)}</div>
-    ${live
-      ? `<div><strong>Mã vận đơn GHN:</strong> <span class="text-orange-600 font-extrabold">${escapeHtml(order.ghn_order_code)}</span></div>`
-      : `<div class="text-amber-700">Chưa tạo được vận đơn giao hàng. Cửa hàng sẽ tạo sau.</div>`}
-    <div class="${sent ? 'text-emerald-700' : 'text-red-600'}">${sent
-      ? `Hóa đơn đã gửi tới ${escapeHtml(email)}`
-      : 'Chưa gửi được email hóa đơn. Bạn vẫn tra cứu được bằng mã đơn hàng.'}</div>
-    <div><strong>Tổng thanh toán khi nhận hàng:</strong> ${formatVND(order.total_amount)}</div>`;
-  $('success-orders-btn').classList.toggle('hidden', !currentUser);
-  $('success-modal').classList.remove('hidden');
-}
+function closeSuccessModal() { document.getElementById('success-modal').classList.add('hidden'); }
+function goTrackFromSuccess() { closeSuccessModal(); switchTab('track'); document.getElementById('track-code-input').value = lastCreatedCode; trackOrder(); }
+function goInboxFromSuccess() { closeSuccessModal(); switchTab('inbox'); }
 
-function closeSuccessModal() { $('success-modal').classList.add('hidden'); }
-function goTrackFromSuccess() { closeSuccessModal(); switchTab('track'); $('track-code-input').value = lastCreatedCode; trackOrder(); }
-function goOrdersFromSuccess() { closeSuccessModal(); switchTab('orders'); }
-
-// ================= ĐƠN HÀNG CỦA TÔI =================
-async function loadMyOrders() {
-  const box = $('my-orders-list');
-  const r = await api('/api/orders/mine');
-  if (!r.ok) {
-    box.innerHTML = `<div class="bg-red-50 border border-red-200 text-red-700 p-4 rounded-2xl text-sm">${escapeHtml(r.data.message)}</div>`;
+// ================= HỘP THƯ HÓA ĐƠN HTML =================
+function renderEmailInbox() {
+  document.getElementById('inbox-badge').textContent = emailInbox.length;
+  const container = document.getElementById('email-inbox-list');
+  if (!emailInbox.length) {
+    container.innerHTML = `<div class="bg-white p-8 rounded-3xl border border-slate-200 text-center text-sm text-slate-500">
+      Chưa có hóa đơn điện tử nào. Hãy đặt thử một đơn giày Adidas để kiểm tra tính năng tự động gửi Email hóa đơn HTML!
+    </div>`;
     return;
   }
-  box.innerHTML = !r.data.length
-    ? `<div class="bg-white p-8 rounded-3xl border border-slate-200 text-center text-sm text-slate-500">Bạn chưa có đơn hàng nào.</div>`
-    : r.data
-        .map(
-          (o) => `
-    <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-3 text-xs">
-      <div class="flex flex-wrap justify-between gap-2 border-b pb-3">
-        <div><div class="font-extrabold text-sm">${escapeHtml(o.order_code)}</div>
-          <div class="text-slate-500">${new Date(o.created_at).toLocaleString('vi-VN')}</div></div>
-        <span class="bg-black text-white font-bold px-3 py-1 rounded-full h-fit">${STATUS_LABELS[o.shipping_status] || ''}</span>
+
+  container.innerHTML = emailInbox
+    .map(
+      (mail) => `
+    <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+      <div class="bg-black text-white px-5 py-3.5 flex flex-wrap justify-between items-center gap-2">
+        <div>
+          <div class="text-xs text-gray-400">Tới: ${mail.customer_email} • Lúc: ${mail.sent_at}</div>
+          <div class="font-extrabold text-sm">[ADIDAS] Xác nhận đơn hàng ${mail.order_code} - Mã vận đơn GHN: ${mail.ghn_order_code}</div>
+        </div>
+        <span class="bg-emerald-500 text-white text-[11px] font-extrabold px-3 py-1 rounded-full">SMTP ${mail.email_status}</span>
       </div>
-      ${o.items.map((i) => `<div class="flex justify-between gap-2"><span>${escapeHtml(i.product_name)} (Size ${i.size_eu}) &times; ${i.quantity}</span><strong>${formatVND(i.unit_price * i.quantity)}</strong></div>`).join('')}
-      <div class="flex flex-wrap justify-between items-center gap-2 border-t pt-3">
-        <strong class="text-sm">Tổng: ${formatVND(o.total_amount)}</strong>
-        <div class="flex gap-2">
-          <button onclick="trackCode('${escapeHtml(o.order_code)}')" class="border px-3 py-1.5 rounded-full font-bold">Theo dõi</button>
-          ${o.can_cancel ? `<button onclick="cancelOrder('${escapeHtml(o.order_code)}')" class="bg-red-50 text-red-600 px-3 py-1.5 rounded-full font-bold">Hủy đơn</button>` : ''}
+      <div class="p-5 space-y-3 text-xs">
+        <div class="bg-slate-50 border-l-4 border-black p-3 space-y-1">
+          <div><strong>Khách hàng:</strong> ${mail.customer_name} (${mail.customer_phone})</div>
+          <div><strong>Địa chỉ giao GHN:</strong> ${mail.customer_address}</div>
+          <div><strong>Mã tra cứu vận đơn GHN:</strong> <span class="text-orange-600 font-bold">${mail.ghn_order_code}</span></div>
+        </div>
+        <div class="divide-y">
+          ${mail.items.map((i) => `<div class="py-2 flex justify-between"><span><strong>${i.product_name}</strong> (Size ${i.size_eu} EU) &times; ${i.quantity}</span><strong>${formatVND(i.unit_price * i.quantity)}</strong></div>`).join('')}
+        </div>
+        <div class="border-t pt-2.5 text-right space-y-1">
+          <div>Tạm tính: <strong>${formatVND(mail.subtotal)}</strong></div>
+          <div>Giảm giá: <strong>- ${formatVND(mail.discount_amount)}</strong></div>
+          <div>Phí vận chuyển GHN: <strong>${formatVND(mail.shipping_fee)}</strong></div>
+          <div class="text-sm font-black text-orange-600">TỔNG THANH TOÁN: ${formatVND(mail.total_amount)}</div>
         </div>
       </div>
     </div>`
-        )
-        .join('');
+    )
+    .join('');
 }
 
-function trackCode(code) {
-  switchTab('track');
-  $('track-code-input').value = code;
-  trackOrder();
-}
-
-async function cancelOrder(code) {
-  if (!confirm(`Hủy đơn hàng ${code}?`)) return;
-  const r = await api(`/api/orders/${encodeURIComponent(code)}/cancel`, { method: 'POST' });
-  alert(r.data.message);
-  await loadProducts();
-  if (!$('view-track').classList.contains('hidden')) await trackOrder();
-  else await loadMyOrders();
-}
-
-// ================= TRA CỨU VẬN ĐƠN =================
+// ================= TRA CỨU VẬN ĐƠN GHN =================
 async function trackOrder() {
-  const code = $('track-code-input').value.trim();
+  const code = document.getElementById('track-code-input').value.trim();
   if (!code) return;
-  const box = $('track-result');
+  const box = document.getElementById('track-result');
 
-  const r = await api(`/api/orders/track/${encodeURIComponent(code)}`);
-  const data = r.data;
-  if (!r.ok) {
-    box.innerHTML = `<div class="bg-red-50 border border-red-200 text-red-700 p-4 rounded-2xl text-sm">${escapeHtml(data.message)}</div>`;
+  const res = await fetch(`/api/orders/track/${encodeURIComponent(code)}`);
+  const data = await res.json();
+  if (!res.ok) {
+    box.innerHTML = `<div class="bg-red-50 border border-red-200 text-red-700 p-4 rounded-2xl text-sm">${data.message}</div>`;
     return;
   }
 
-  const closed = ['Cancelled', 'Returned'].includes(data.shipping_status);
-  const step = ['Ready to pick', 'Delivering', 'Delivered'].indexOf(data.shipping_status);
-  const cell = (done, text) => `<div class="p-3 rounded-2xl ${done ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-100'}">${text}</div>`;
+  const steps = ['Ready to pick', 'Delivering', 'Delivered'];
+  const currentStepIdx = steps.indexOf(data.shipping_status);
 
   box.innerHTML = `
     <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-5">
       <div class="flex flex-wrap justify-between gap-2 border-b pb-4">
         <div>
-          <div class="text-xs text-slate-500">Mã đơn hàng: <strong>${escapeHtml(data.order_code)}</strong></div>
-          <div class="text-xl font-black text-orange-600 mt-0.5">Mã vận đơn GHN: ${isLocalCode(data.ghn_order_code) ? 'chưa có' : escapeHtml(data.ghn_order_code)}</div>
+          <div class="text-xs text-slate-500">Mã đơn hàng: <strong>${data.order_code}</strong></div>
+          <div class="text-xl font-black text-orange-600 mt-0.5">Mã vận đơn GHN: ${data.ghn_order_code}</div>
         </div>
         <div class="text-right">
-          <span class="bg-black text-white text-xs font-extrabold px-3.5 py-1.5 rounded-full">${STATUS_LABELS[data.shipping_status] || ''}</span>
-          <div class="text-xs text-slate-500 mt-1.5">Tổng thu khi nhận hàng: <strong>${formatVND(data.total_amount)}</strong></div>
+          <span class="bg-black text-white text-xs font-extrabold px-3.5 py-1.5 rounded-full">${data.shipping_status}</span>
+          <div class="text-xs text-slate-500 mt-1.5">Tổng thu hộ COD: <strong>${formatVND(data.total_amount)}</strong></div>
         </div>
       </div>
 
-      ${closed
-        ? `<div class="bg-red-50 text-red-700 p-3 rounded-2xl text-xs font-bold text-center">Đơn hàng ${data.shipping_status === 'Cancelled' ? 'đã bị hủy' : 'đã được hoàn về cửa hàng'}.</div>`
-        : `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
-        ${cell(true, '1. Đã đặt hàng')}${cell(step >= 0, '2. Đã tạo vận đơn')}${cell(step >= 1, '3. Đang giao hàng')}${cell(step >= 2, '4. Hoàn thành')}
-      </div>`}
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+        <div class="p-3 rounded-2xl bg-emerald-600 text-white font-bold">1. Đã đặt hàng</div>
+        <div class="p-3 rounded-2xl ${currentStepIdx >= 0 ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-100'}">2. Đã tạo vận đơn GHN</div>
+        <div class="p-3 rounded-2xl ${currentStepIdx >= 1 ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-100'}">3. Đang giao hàng</div>
+        <div class="p-3 rounded-2xl ${currentStepIdx >= 2 ? 'bg-emerald-600 text-white font-bold' : 'bg-slate-100'}">4. Hoàn thành</div>
+      </div>
 
       <div class="bg-slate-50 p-4 rounded-2xl text-xs text-slate-700 space-y-1.5">
-        <div><strong>Người nhận:</strong> ${escapeHtml(data.customer_name)} (${escapeHtml(data.customer_phone)})</div>
-        <div><strong>Địa chỉ nhận:</strong> ${escapeHtml(data.customer_address)}</div>
+        <div><strong>Người nhận:</strong> ${data.customer_name} (${data.customer_phone})</div>
+        <div><strong>Địa chỉ nhận:</strong> ${data.customer_address}</div>
       </div>
-      ${data.can_cancel ? `<button onclick="cancelOrder('${escapeHtml(data.order_code)}')" class="bg-red-50 text-red-600 px-4 py-2 rounded-full text-xs font-bold">Hủy đơn</button>` : ''}
     </div>`;
 }
-

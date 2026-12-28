@@ -1,23 +1,4 @@
 const pool = require('../config/db');
-const { isPositive, isStock } = require('../services/validate');
-
-// Trả về thông báo lỗi nếu giá hoặc tồn kho không hợp lệ
-function checkProductInput({ original_price, sale_price, variants }) {
-  if (!isPositive(original_price) || (sale_price && !isPositive(sale_price))) {
-    return 'Giá bán phải lớn hơn 0.';
-  }
-  if (sale_price && Number(sale_price) >= Number(original_price)) {
-    return 'Giá khuyến mãi phải thấp hơn giá niêm yết.';
-  }
-  let list = variants || [];
-  if (typeof list === 'string') {
-    try { list = JSON.parse(list); } catch (e) { return 'Danh sách size không hợp lệ.'; }
-  }
-  if (!Array.isArray(list) || list.some((v) => !isStock(v.stock_quantity ?? 0))) {
-    return 'Tồn kho phải là số nguyên từ 0 trở lên.';
-  }
-  return null;
-}
 
 class ProductController {
   async getListProducts(req, res) {
@@ -41,7 +22,7 @@ class ProductController {
       sql += ' ORDER BY id DESC';
 
       const [products] = await pool.query(sql, params);
-      const [variants] = await pool.query('SELECT * FROM product_variants WHERE is_active = 1 ORDER BY size_eu ASC');
+      const [variants] = await pool.query('SELECT * FROM product_variants ORDER BY size_eu ASC');
 
       let result = products.map((p) => ({
         ...p,
@@ -64,7 +45,7 @@ class ProductController {
       const { id } = req.params;
       const [products] = await pool.query('SELECT * FROM products WHERE id = ?', [id]);
       if (products.length === 0) return res.status(404).json({ message: 'Không tìm thấy sản phẩm.' });
-      const [variants] = await pool.query('SELECT * FROM product_variants WHERE product_id = ? AND is_active = 1 ORDER BY size_eu ASC', [id]);
+      const [variants] = await pool.query('SELECT * FROM product_variants WHERE product_id = ? ORDER BY size_eu ASC', [id]);
       res.json({ ...products[0], variants });
     } catch (error) {
       res.status(500).json({ message: 'Lỗi tải chi tiết sản phẩm', error: error.message });
@@ -77,11 +58,11 @@ class ProductController {
       const { name, category, description, original_price, sale_price, weight_gram, variants } = req.body || {};
 
       if (!name || !original_price) {
-        return res.status(400).json({ message: 'Vui lòng nhập tên và giá sản phẩm.' });
+        return res.status(400).json({
+          message: 'Server chưa nạp multer hoặc thiếu tên/giá',
+          error: 'Hãy kiểm tra đã lưu server.js (Ctrl+S) và khởi động lại node server.js!'
+        });
       }
-
-      const inputError = checkProductInput(req.body);
-      if (inputError) return res.status(400).json({ message: inputError });
 
       await conn.beginTransaction();
 
@@ -175,12 +156,6 @@ class ProductController {
       const { id } = req.params;
       const { name, category, description, original_price, sale_price, weight_gram, variants } = req.body || {};
 
-      const inputError = checkProductInput(req.body || {});
-      if (inputError) {
-        await conn.rollback();
-        return res.status(400).json({ message: inputError });
-      }
-
       const [cols] = await conn.query('SHOW COLUMNS FROM products');
       const colNames = cols.map((c) => c.Field);
 
@@ -215,37 +190,11 @@ class ProductController {
       const [varCols] = await conn.query('SHOW COLUMNS FROM product_variants');
       const varColNames = varCols.map((c) => c.Field);
 
-      // Dòng size bị xóa trên form thì ngừng bán (giữ bản ghi vì đơn cũ còn tham chiếu)
-      if (variants !== undefined) {
-        const keep = parsedVariants.filter((v) => v.id).map((v) => Number(v.id));
-        await conn.query(
-          `UPDATE product_variants SET is_active = 0 WHERE product_id = ?${keep.length ? ' AND id NOT IN (?)' : ''}`,
-          keep.length ? [id, keep] : [id]
-        );
-      }
-
       for (const v of parsedVariants) {
         if (v.id) {
-          const [rows] = await conn.query(
-            'SELECT stock_quantity, size_eu FROM product_variants WHERE id = ? AND product_id = ? FOR UPDATE',
-            [v.id, id]
-          );
-          if (!rows.length) continue;
-          // Chỉ ghi tồn kho khi admin thật sự sửa, và tồn chưa bị đơn hàng khác làm thay đổi
-          let stock = Number(v.stock_quantity);
-          if (v.original_stock !== undefined && v.original_stock !== null) {
-            if (stock === Number(v.original_stock)) {
-              stock = rows[0].stock_quantity;
-            } else if (rows[0].stock_quantity !== Number(v.original_stock)) {
-              await conn.rollback();
-              return res.status(409).json({
-                message: `Tồn kho size ${rows[0].size_eu} vừa thay đổi (còn ${rows[0].stock_quantity} đôi). Hãy mở lại form rồi lưu.`
-              });
-            }
-          }
           await conn.query(
-            'UPDATE product_variants SET size_eu = ?, color = ?, stock_quantity = ? WHERE id = ?',
-            [Number(v.size_eu), v.color, stock, v.id]
+            'UPDATE product_variants SET size_eu = ?, color = ?, stock_quantity = ? WHERE id = ? AND product_id = ?',
+            [Number(v.size_eu), v.color, Number(v.stock_quantity), v.id, id]
           );
         } else if (varColNames.includes('sku')) {
           await conn.query(
@@ -275,9 +224,6 @@ class ProductController {
     try {
       const { variantId } = req.params;
       const { stock_quantity } = req.body;
-      if (!isStock(stock_quantity)) {
-        return res.status(400).json({ message: 'Tồn kho phải là số nguyên từ 0 trở lên.' });
-      }
       await pool.query('UPDATE product_variants SET stock_quantity = ? WHERE id = ?', [Number(stock_quantity), variantId]);
       res.json({ message: 'Cập nhật tồn kho thành công!' });
     } catch (error) {
@@ -291,7 +237,7 @@ class ProductController {
       await pool.query('DELETE FROM products WHERE id = ?', [id]);
       res.json({ message: 'Đã xóa sản phẩm!' });
     } catch (error) {
-      res.status(409).json({ message: 'Không thể xóa sản phẩm đã phát sinh đơn hàng.', error: error.message });
+      res.status(500).json({ message: 'Không thể xóa sản phẩm đã phát sinh đơn hàng.', error: error.message });
     }
   }
 

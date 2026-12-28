@@ -1,26 +1,60 @@
 function switchTab(tab) {
-  if (isAdminUser()) tab = 'admin';
-  else if (tab === 'admin' || (tab === 'orders' && !currentUser)) tab = 'store';
+  if (isAdminUser(currentUser) && tab !== 'admin') {
+    tab = 'admin';
+  }
 
-  ['store', 'track', 'orders', 'admin'].forEach((t) => $(`view-${t}`).classList.toggle('hidden', t !== tab));
-  ['store', 'track', 'orders'].forEach((t) => $(`nav-${t}`).classList.toggle('active', t === tab));
-  applyRoleNavigationVisibility();
+  ['store', 'track', 'inbox', 'admin'].forEach((t) => {
+    document.getElementById(`view-${t}`).classList.add('hidden');
+    const btn = document.getElementById(`nav-${t}`);
+    btn.className = 'px-4 py-2 rounded-full text-gray-300 hover:text-white hover:bg-zinc-900 transition flex items-center gap-1.5';
+  });
+  document.getElementById(`view-${tab}`).classList.remove('hidden');
+  document.getElementById(`nav-${tab}`).className = 'px-4 py-2 rounded-full bg-white text-black transition flex items-center gap-1.5';
 
   if (tab === 'admin') checkAdminAccess();
-  if (tab === 'orders') loadMyOrders();
+  if (tab === 'inbox') renderEmailInbox();
 }
 
-// Quản trị viên chỉ thấy trang quản trị; "Đơn hàng của tôi" chỉ dành cho khách đã đăng nhập
 function applyRoleNavigationVisibility() {
-  const isAdmin = isAdminUser();
-  ['header-search-wrap', 'customer-navigation', 'cart-toggle-button'].forEach((id) => $(id).classList.toggle('hidden', isAdmin));
-  if (isAdmin) $('cart-drawer').classList.add('hidden');
-  $('nav-orders').classList.toggle('hidden', !currentUser);
+  const isAdmin = isAdminUser(currentUser);
+  const guest = !currentUser;
+
+  const customerUiIds = ['header-search-wrap', 'customer-navigation', 'cart-toggle-button', 'nav-store', 'view-store'];
+  customerUiIds.forEach((id) => {
+    const element = document.getElementById(id);
+    if (element) {
+      element.style.display = isAdmin ? 'none' : '';
+      element.classList.toggle('hidden', isAdmin);
+    }
+  });
+
+  ['nav-track', 'nav-inbox'].forEach((id) => {
+    const element = document.getElementById(id);
+    if (element) {
+      element.style.display = isAdmin || guest ? 'none' : '';
+      element.classList.toggle('hidden', isAdmin || guest);
+    }
+  });
+
+  ['view-track', 'view-inbox'].forEach((id) => {
+    const element = document.getElementById(id);
+    if (element) element.classList.add('hidden');
+  });
+
+  const registerBtn = document.getElementById('register-btn');
+  if (isAdmin && registerBtn) registerBtn.style.display = 'none';
+
+  const cartDrawer = document.getElementById('cart-drawer');
+  if (isAdmin && cartDrawer) {
+    cartDrawer.classList.add('hidden');
+  }
+
+  const adminNav = document.getElementById('nav-admin');
+  if (adminNav) adminNav.style.display = isAdmin ? '' : 'none';
 }
 
 function syncHeaderSearch(value) {
   const catalogSearch = document.getElementById('filter-search');
   if (catalogSearch) catalogSearch.value = value;
-  if (!isAdminUser() && $('view-store').classList.contains('hidden')) switchTab('store');
   loadProducts();
 }
